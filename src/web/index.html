@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="%CSP%">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>%TITLE%</title>
+<style>%STYLE%</style>
+</head>
+<body>
+<header>
+  <p class="brand">ChatCadence</p>
+  <h1>See who keeps the group chat alive</h1>
+  <p>%INTRO%</p>
+</header>
+<main>
+  <form id="controls">
+    <label>Sample
+      <select id="sample"></select>
+    </label>
+    <label>First day <input type="date" id="from" required></label>
+    <label>Last day <input type="date" id="to" required></label>
+    <label>Weeks start on
+      <select id="week">
+        <option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option>
+        <option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option>
+        <option value="0">Sunday</option>
+      </select>
+    </label>
+    <div class="switches">
+      <label><input type="checkbox" id="names"> Show names</label>
+      <label><input type="checkbox" id="inferred"> Include inferred reactions</label>
+      <label><input type="checkbox" id="score"> Show score</label>
+    </div>
+    <p class="hint" id="inferred-hint">Inferred means the chat app did not record who reacted, so the sender was worked out from other clues.</p>
+  </form>
+  <details>
+    <summary>Edit names</summary>
+    <div id="name-fields"></div>
+    <p class="hint">Changes last until you close or reload this page.</p>
+  </details>
+  <details>
+    <summary>Score weights</summary>
+    <div id="weight-fields"></div>
+    <p class="hint" id="no-weight">Give at least one part a weight above 0. Until then, every score is 0.</p>
+    <p class="hint">Bigger numbers count for more. They do not need to add up to 100. The image shows any weights you change.</p>
+    <button type="button" id="reset-weights">Use the usual weights</button>
+  </details>
+  <p id="error" role="alert"></p>
+
+  <div id="results">
+    <div class="split">
+      <div>
+        <section aria-label="Totals" id="tiles"></section>
+        <section>
+          <h2>Highlights</h2>
+          <ul id="highlights"></ul>
+          <ul id="notes"></ul>
+        </section>
+      </div>
+      <section class="share">
+        <h2>Share image</h2>
+        <label>Style
+          <select id="style"><option value="highlights">Highlights</option><option value="standings">Standings with scores</option></select>
+        </label>
+        <details id="logo-field">
+          <summary>Logo: <span id="logo-name"></span></summary>
+          <div id="logos" class="choices" role="radiogroup" aria-label="Logo"></div>
+        </details>
+        <details id="color-field">
+          <summary>Colors: <span id="color-name"></span></summary>
+          <div id="colors" class="choices" role="radiogroup" aria-label="Colors"></div>
+          <div id="custom-colors">
+            <label>Background <input type="color" id="background"></label>
+            <label>Main <input type="color" id="main-color"></label>
+            <label>Second <input type="color" id="second"></label>
+          </div>
+          <p class="hint" id="custom-hint">Backgrounds are always dark, and colors shift when needed so the text stays readable.</p>
+        </details>
+        <canvas id="card" role="img"></canvas>
+        <label>Title on the image <input type="text" id="title" maxlength="60" placeholder="Group chat" autocomplete="off"></label>
+        <button type="button" id="save">Save image</button>
+        <p id="saved" role="status"></p>
+        <p class="hint">Check with the group before you post it.</p>
+      </section>
+    </div>
+
+    <section>
+      <h2>Everyone</h2>
+      <div class="scroll" tabindex="0" role="region" aria-label="Everyone table"><table id="people"></table></div>
+      <p class="hint" id="star">* Includes inferred reactions.</p>
+      <p class="hint">Quick messages in a row from one person are one turn. A start breaks at least 6 hours of silence, and is answered if someone else posts before the chat goes quiet again.</p>
+    </section>
+
+    <section id="score-section">
+      <h2>Score breakdown</h2>
+      <div class="scroll" tabindex="0" role="region" aria-label="Score breakdown table"><table id="scores"></table></div>
+      <p class="hint">Scores compare people within this chat and period only. They reward volume and are not a measure of friendship.</p>
+    </section>
+
+    <section>
+      <h2>Week by week</h2>
+      <div class="scroll" tabindex="0" role="region" aria-label="Week by week table"><table id="weeks"></table></div>
+      <p class="hint">Messages each week, by the first day counted. R means they only reacted.</p>
+    </section>
+  </div>
+</main>
+<footer>
+  <p class="hint">Logo icons: Font Awesome Free (fontawesome.com), copyright Fonticons, Inc., CC BY 4.0 (creativecommons.org/licenses/by/4.0). Colors and sizes changed.</p>
+</footer>
+%DATABLOCK%<script>%SCRIPT%</script>
+</body>
+</html>

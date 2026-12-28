@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.DS_Store
+# Private chat data must never be committed.
+*.sqlite*
+*.db
+*.db-*
+*.abcddb*
+*.zip
+/*.html
+chatcadence*.html
+chatcadence*.png
+/private/

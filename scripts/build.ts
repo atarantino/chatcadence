@@ -1,0 +1,41 @@
+import { createHash } from "node:crypto";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { build } from "esbuild";
+
+/** Builds self-contained pages whose own policy blocks every network request. */
+const root = new URL("..", import.meta.url).pathname;
+const bundle = async (entry: string) => {
+  const result = await build({
+    entryPoints: [root + entry], bundle: true, minify: true, write: false,
+    format: "iife", target: "es2022", charset: "utf8", legalComments: "none",
+  });
+  return result.outputFiles[0]!.text.trim();
+};
+const hash = (text: string) => `'sha256-${createHash("sha256").update(text).digest("base64")}'`;
+
+const style = await readFile(`${root}src/web/style.css`, "utf8");
+const template = await readFile(`${root}src/web/index.html`, "utf8");
+
+async function page(name: string, title: string, intro: string, dataBlock: string): Promise<void> {
+  const script = (await bundle(`src/web/${name}.ts`)).replaceAll("</script", "<\\/script");
+  const policy = [
+    "default-src 'none'", `script-src ${hash(script)}`, `style-src ${hash(style)}`,
+    "base-uri 'none'", "form-action 'none'",
+  ].join("; ");
+  const parts: Record<string, string> = {
+    "%CSP%": policy, "%STYLE%": style, "%SCRIPT%": script, "%TITLE%": title, "%INTRO%": intro, "%DATABLOCK%": dataBlock,
+  };
+  const html = template.replace(/%[A-Z]+%/g, (key) => parts[key] ?? key);
+  await writeFile(`${root}dist/${name}.html`, html);
+  console.log(`dist/${name}.html ${(html.length / 1024).toFixed(0)} KB`);
+}
+
+await mkdir(`${root}dist`, { recursive: true });
+await Promise.all([
+  page("demo", "ChatCadence demo",
+    "This demo uses a made-up book club. The page runs entirely in your browser and is blocked from using the network.", ""),
+  // `chatcadence report --html` fills in %DATA%.
+  page("report", "ChatCadence report",
+    "This page is private to you: it is a file on your computer and is blocked from using the network. It holds message times and any names you added, but no message text.",
+    '<script type="application/json" id="data">%DATA%</script>\n'),
+]);

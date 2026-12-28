@@ -1,0 +1,75 @@
+/** Logos for the standings image. Icons are from Font Awesome Free, CC BY 4.0: see CREDITS.md. */
+import {
+  faBaby, faBaseball, faBasketball, faBeerMugEmpty, faBolt, faBook, faBriefcase, faCampground, faCar, faCat,
+  faChessKnight, faCode, faCrown, faDice, faDog, faDumbbell, faFaceLaugh, faFilm, faFire, faFootball, faFutbol,
+  faGamepad, faGhost, faGolfBallTee, faGraduationCap, faGuitar, faHeart, faHockeyPuck, faHouse, faMedal,
+  faMountain, faMugHot, faMusic, faPaw, faPersonBiking, faPersonHiking, faPersonRunning, faPizzaSlice, faPlane,
+  faPuzzlePiece, faRocket, faSeedling, faStar, faTableTennisPaddleBall, faTree, faTrophy, faUmbrellaBeach,
+  faUsers, faUtensils, faVolleyball, faWineGlass,
+} from "@fortawesome/free-solid-svg-icons";
+
+export interface Icon { label: string; width: number; height: number; path: string }
+type Source = { icon: readonly [number, number, unknown, unknown, string | string[]] };
+
+const icon = (label: string, { icon: [width, height, , , path] }: Source): Icon =>
+  ({ label, width, height, path: [path].flat().join(" ") });
+
+/** The first two are drawn specially on the image; the rest go inside a speech bubble. */
+export const ICONS = new Map<string, Icon>([
+  ["chat", {
+    label: "Chat", width: 156, height: 120,
+    path: "M10 38v44M44 14v92M78 10v100M112 25v70M146 42v36".replace(/M(\d+) (\d+)v(\d+)/g,
+      (_, x, y, tall) => `M${x - 10} ${y}a10 10 0 0 1 20 0v${tall}a10 10 0 0 1-20 0z`),
+  }],
+  ["football", icon("Football", faFootball)],
+  ["basketball", icon("Basketball", faBasketball)],
+  ["baseball", icon("Baseball", faBaseball)],
+  ["futbol", icon("Soccer", faFutbol)],
+  ["volleyball", icon("Volleyball", faVolleyball)],
+  ["hockey-puck", icon("Hockey", faHockeyPuck)],
+  ["golf-ball-tee", icon("Golf", faGolfBallTee)],
+  ["table-tennis-paddle-ball", icon("Table tennis", faTableTennisPaddleBall)],
+  ["dumbbell", icon("Gym", faDumbbell)],
+  ["person-running", icon("Running", faPersonRunning)],
+  ["person-biking", icon("Cycling", faPersonBiking)],
+  ["person-hiking", icon("Hiking", faPersonHiking)],
+  ["trophy", icon("Trophy", faTrophy)],
+  ["medal", icon("Medal", faMedal)],
+  ["crown", icon("Crown", faCrown)],
+  ["star", icon("Star", faStar)],
+  ["fire", icon("Fire", faFire)],
+  ["bolt", icon("Lightning", faBolt)],
+  ["heart", icon("Heart", faHeart)],
+  ["face-laugh", icon("Laughing face", faFaceLaugh)],
+  ["ghost", icon("Ghost", faGhost)],
+  ["gamepad", icon("Video games", faGamepad)],
+  ["dice", icon("Board games", faDice)],
+  ["chess-knight", icon("Chess", faChessKnight)],
+  ["puzzle-piece", icon("Puzzle", faPuzzlePiece)],
+  ["music", icon("Music", faMusic)],
+  ["guitar", icon("Guitar", faGuitar)],
+  ["film", icon("Movies", faFilm)],
+  ["book", icon("Books", faBook)],
+  ["graduation-cap", icon("School", faGraduationCap)],
+  ["briefcase", icon("Work", faBriefcase)],
+  ["code", icon("Code", faCode)],
+  ["rocket", icon("Rocket", faRocket)],
+  ["house", icon("Home", faHouse)],
+  ["users", icon("People", faUsers)],
+  ["baby", icon("Baby", faBaby)],
+  ["dog", icon("Dog", faDog)],
+  ["cat", icon("Cat", faCat)],
+  ["paw", icon("Paw", faPaw)],
+  ["utensils", icon("Food", faUtensils)],
+  ["pizza-slice", icon("Pizza", faPizzaSlice)],
+  ["mug-hot", icon("Coffee", faMugHot)],
+  ["beer-mug-empty", icon("Beer", faBeerMugEmpty)],
+  ["wine-glass", icon("Wine", faWineGlass)],
+  ["plane", icon("Travel", faPlane)],
+  ["car", icon("Cars", faCar)],
+  ["mountain", icon("Mountain", faMountain)],
+  ["umbrella-beach", icon("Beach", faUmbrellaBeach)],
+  ["campground", icon("Camping", faCampground)],
+  ["tree", icon("Tree", faTree)],
+  ["seedling", icon("Garden", faSeedling)],
+]);
