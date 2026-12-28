@@ -11,6 +11,8 @@ export interface Page {
   samples: { label: string; dataset: Dataset }[];
   view: { from: string; to: string; firstDay: string; lastDay: string; timeZone: string; weekStart: number; score?: boolean; weights?: Weights; showNames?: boolean };
   title: string;
+  /** A key of `ICONS`. */
+  logo?: string;
   /** Shown in an empty name field, by person id. */
   hints?: Map<string, string>;
   /** Printed on the image to say where the numbers come from. */
@@ -318,6 +320,7 @@ export function start(config: Page, keep = false): void {
   if (!keep) choose(view, page.title);
   if (!started) {
     started = true;
+    logo = page.logo ?? logo;
     imagePickers();
     get("controls").addEventListener("input", render);
     input("title").addEventListener("input", render);

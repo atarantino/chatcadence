@@ -9,7 +9,7 @@ import { contrast, palette, SCHEMES } from "../src/web/colors.ts";
 import { describeStandings } from "../src/web/standings.ts";
 
 const options = { ...DEMO_PERIOD, timeZone: "UTC" };
-const card = (showScore: boolean) => ({ title: "Book club", showScore, origin: "Demo.", weights: WEIGHTS });
+const card = (showScore: boolean) => ({ title: "Sunday Scaries", showScore, origin: "Demo.", weights: WEIGHTS });
 
 test("the demo is the same every time and shows every state", () => {
   assert.deepEqual(demoDataset(), demoDataset());
@@ -105,7 +105,7 @@ test("standings rank everyone, rescale without reactions and cap big groups", ()
   const extra = Array.from({ length: 60 }, (_, i) => ({ id: `x${i}`, name: "" }));
   const big = model({ ...data, people: [...data.people, ...extra] });
   assert.equal(big.rows.length, 40);
-  assert.match(big.notes[0]!, /^And 28 more people not shown\.$/);
+  assert.match(big.notes[0]!, /^And 30 more people not shown\.$/);
 });
 
 test("text stays readable in every color scheme, and for any custom colors", () => {

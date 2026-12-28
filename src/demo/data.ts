@@ -1,20 +1,22 @@
 import type { Dataset, Message, Reaction } from "../engine/index.ts";
 
-/** A made-up book club. Every person and event here is generated. Times are in UTC. */
-export const DEMO_PERIOD = { from: "2026-09-07", to: "2026-11-29" };
+/** A made-up fantasy football league. Every person and event here is generated. Times are in UTC. */
+export const DEMO_PERIOD = { from: "2026-09-08", to: "2026-11-30" };
 export const DEMO_FIRST_DAY = "2026-08-24";
-export const DEMO_TITLE = "Book club";
+export const DEMO_TITLE = "Sunday Scaries / 2026";
 
 interface Cast { name: string; talks: number; starts: number; reacts: number; joins?: number }
 const CAST: Cast[] = [
   { name: "Marcus", talks: 9, starts: 3, reacts: 2 },
-  { name: "Priya", talks: 6, starts: 8, reacts: 4 },
+  { name: "Priya", talks: 7, starts: 8, reacts: 4 },
   { name: "Walt", talks: 0, starts: 0, reacts: 3 },
   { name: "Joy", talks: 5, starts: 2, reacts: 11 },
   { name: "Tomás", talks: 4, starts: 2, reacts: 3 },
   { name: "Lena", talks: 4, starts: 3, reacts: 4 },
-  { name: "Dev", talks: 5, starts: 2, reacts: 3, joins: 7 },
+  { name: "Dev", talks: 5, starts: 2, reacts: 3, joins: 7 }, // Takes over a team halfway.
   { name: "Hana", talks: 2, starts: 1, reacts: 5 },
+  { name: "Nadia", talks: 6, starts: 4, reacts: 6 },
+  { name: "Theo", talks: 1, starts: 0, reacts: 1 },
 ];
 /** The person whose device this is. The source left them out of some of their own reactions. */
 const OWNER = 5;
@@ -33,12 +35,13 @@ export function demoDataset(): Dataset {
   const messages: Message[] = [], reactions: Reaction[] = [];
   const begin = Date.UTC(2026, 7, 24);
 
-  for (let day = 0; day < 98; day++) {
+  for (let day = 0; day < 99; day++) {
     const week = Math.floor(day / 7), here = (cast: Cast) => week >= (cast.joins ?? 0);
-    const meeting = day % 14 === 10; // Every other Thursday the club meets.
-    if (!meeting && random() > (week === 9 ? 0.2 : 0.55)) continue; // Week 9 is a quiet one.
+    const game = day % 7 === 6; // Sundays are loud. Mondays, Thursdays and waiver Wednesdays usually get some talk.
+    const likely = [0.6, 0.2, 0.6, 0.6, 0.15, 0.2][day % 7]!;
+    if (!game && random() > (week === 9 ? 0.15 : likely)) continue; // Week 9 is a quiet one.
     let at = begin + day * DAY + between(9, 19) * HOUR;
-    const length = Math.round(meeting ? between(10, 22) : between(1, 9));
+    const length = Math.round(game ? between(week === 9 ? 3 : 9, week === 9 ? 6 : 20) : between(1, 9));
     let author = -1;
     for (let i = 0; i < length; i++) {
       const again = i > 0 && random() < 0.25;

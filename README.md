@@ -1,0 +1,87 @@
+# ChatCadence
+
+See who keeps the group chat alive.
+
+ChatCadence counts the activity in a group chat: who posts, who starts conversations, who shows up every week and who hands out the reactions. It makes a report you can explore and an image you can share. It works with **iMessage** on a Mac and with **WhatsApp exports** on any computer.
+
+It runs on your computer. Your messages never leave it, and message text never appears in a report.
+
+| Standings | Highlights |
+|---|---|
+| <img src="docs/images/standings.png" alt="A ranked table of ten made-up people with messages, active weeks, conversation starts, reactions and a score" width="400"> | <img src="docs/images/highlights.png" alt="Highlights for the same made-up league: conversation starter, most consistent and hype person" width="340"> |
+
+*Everyone shown here is made up.*
+
+## Set up
+
+You need [Node.js](https://nodejs.org) 24 or newer.
+
+```sh
+git clone https://github.com/atarantino/chatcadence.git
+cd chatcadence
+npm install
+npm run build
+```
+
+To look around first, open `dist/demo.html` in a browser. It shows a made-up fantasy football league.
+
+![The report page, with totals, highlights and the share image](docs/images/page.png)
+
+## WhatsApp
+
+1. On your phone, open the group and tap its name. Choose **Export chat**, then **Without media**. On Android it is in the menu, under **More**.
+2. Send the file to your computer.
+3. Open `dist/whatsapp.html` in a browser and choose the file.
+
+WhatsApp exports do not include reactions, or people who never posted. Joins and other notices are recognised in English only.
+
+## iMessage
+
+This needs a Mac. macOS protects your messages, so first turn on Full Disk Access for the app you run this from, such as Terminal: **System Settings > Privacy & Security > Full Disk Access**. Quit and reopen the app. You can turn it off again when you are done.
+
+```sh
+node src/cli/main.ts chats
+node src/cli/main.ts report --chat 12 --from 2026-09-08 --to 2026-11-30 --contacts --score --html report.html
+open report.html
+```
+
+The first command lists your group chats and their numbers. The second makes a report for chat 12. Your messages are opened read-only.
+
+| Option | What it does |
+|---|---|
+| `--contacts` | Looks up first names in your Mac's Contacts |
+| `--name 3=Sam` | Names someone yourself |
+| `--score` | Adds the score, and opens the report on the standings image |
+| `--weights 35,30,20,10,5` | Changes what the score rewards |
+| `--week-start tue` | Starts weeks on another day |
+
+Run `node src/cli/main.ts --help` for the rest.
+
+## The score
+
+The score is off by default in your own reports. It is out of 100, and compares people within one chat and period:
+
+| Messages | Active weeks | Conversation starts | Reactions given | Reactions received |
+|---:|---:|---:|---:|---:|
+| 35 | 30 | 20 | 10 | 5 |
+
+You can change the weights, and changed weights always show beside the scores. It is meant for fun: it rewards volume, and does not measure friendship. [How counting works](docs/COUNTING.md) has every rule.
+
+## Privacy
+
+- The pages are blocked from using the network, so they cannot send anything.
+- A saved iMessage report holds message times and any names you added, but no message text, phone numbers or emails. **Share the image, not the report file.**
+- Names start hidden unless you ask for them, and unsaved phone numbers are never shown as names.
+- Check with the group before you post an image.
+
+## Development
+
+```sh
+npm run check   # types, build and tests
+```
+
+There are no runtime dependencies. Tests and examples use made-up chats only. Please never add real chat data to an issue or pull request.
+
+## License
+
+[MIT](LICENSE). Logo icons are from Font Awesome Free: see [CREDITS.md](CREDITS.md).

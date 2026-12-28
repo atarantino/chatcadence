@@ -33,7 +33,7 @@ async function page(name: string, title: string, intro: string, { dataBlock = ""
 await mkdir(`${root}dist`, { recursive: true });
 await Promise.all([
   page("demo", "ChatCadence demo",
-    "This demo uses a made-up book club. The page runs entirely in your browser and is blocked from using the network."),
+    "This demo uses a made-up fantasy football league. The page runs entirely in your browser and is blocked from using the network."),
   // `chatcadence report --html` fills in %DATA%.
   page("report", "ChatCadence report",
     "This page is private to you: it is a file on your computer and is blocked from using the network. It holds message times and any names you added, but no message text.",
