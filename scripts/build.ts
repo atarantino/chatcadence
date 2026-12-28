@@ -16,14 +16,14 @@ const hash = (text: string) => `'sha256-${createHash("sha256").update(text).dige
 const style = await readFile(`${root}src/web/style.css`, "utf8");
 const template = await readFile(`${root}src/web/index.html`, "utf8");
 
-async function page(name: string, title: string, intro: string, dataBlock: string): Promise<void> {
+async function page(name: string, title: string, intro: string, { dataBlock = "", importer = "" } = {}): Promise<void> {
   const script = (await bundle(`src/web/${name}.ts`)).replaceAll("</script", "<\\/script");
   const policy = [
     "default-src 'none'", `script-src ${hash(script)}`, `style-src ${hash(style)}`,
     "base-uri 'none'", "form-action 'none'",
   ].join("; ");
   const parts: Record<string, string> = {
-    "%CSP%": policy, "%STYLE%": style, "%SCRIPT%": script, "%TITLE%": title, "%INTRO%": intro, "%DATABLOCK%": dataBlock,
+    "%CSP%": policy, "%STYLE%": style, "%SCRIPT%": script, "%TITLE%": title, "%INTRO%": intro, "%DATABLOCK%": dataBlock, "%IMPORT%": importer,
   };
   const html = template.replace(/%[A-Z]+%/g, (key) => parts[key] ?? key);
   await writeFile(`${root}dist/${name}.html`, html);
@@ -33,9 +33,12 @@ async function page(name: string, title: string, intro: string, dataBlock: strin
 await mkdir(`${root}dist`, { recursive: true });
 await Promise.all([
   page("demo", "ChatCadence demo",
-    "This demo uses a made-up book club. The page runs entirely in your browser and is blocked from using the network.", ""),
+    "This demo uses a made-up book club. The page runs entirely in your browser and is blocked from using the network."),
   // `chatcadence report --html` fills in %DATA%.
   page("report", "ChatCadence report",
     "This page is private to you: it is a file on your computer and is blocked from using the network. It holds message times and any names you added, but no message text.",
-    '<script type="application/json" id="data">%DATA%</script>\n'),
+    { dataBlock: '<script type="application/json" id="data">%DATA%</script>\n' }),
+  page("whatsapp", "ChatCadence for WhatsApp",
+    "Choose a chat you exported from WhatsApp. It is read inside this page, which is blocked from using the network, so nothing is uploaded or saved.",
+    { importer: await readFile(`${root}src/web/import.html`, "utf8") }),
 ]);

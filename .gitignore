@@ -7,6 +7,8 @@ dist/
 *.db-*
 *.abcddb*
 *.zip
+_chat.txt
+WhatsApp Chat*
 /*.html
 chatcadence*.html
 chatcadence*.png

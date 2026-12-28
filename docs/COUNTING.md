@@ -76,3 +76,25 @@ The Messages database on this Mac is opened read-only. Tests on message text, su
 - A group can be stored as two records. They are only joined when you ask, and messages in both count once.
 - The same phone number in different formats is one person. Someone who uses both a phone number and an email appears as two people.
 - People who have left are listed if they posted or reacted.
+
+## How a WhatsApp export is read
+
+The page opens the .txt file, or the one inside the .zip, and reads it in your browser. In a zip it opens `_chat.txt`, or else the only text file with WhatsApp in its name, or else the only text file. If that leaves a choice, it asks you to unzip it. Photos and other files are never opened. For each line it keeps who wrote it and when; the text is only checked for WhatsApp's own wording.
+
+| In the export | How it is counted |
+|---|---|
+| Text, photos, files, polls and locations | Message |
+| "This message was deleted" | Not counted |
+| Joins, name changes, pins and other notices | Not counted |
+| Calls | Not counted |
+
+- **Reactions are not in WhatsApp exports**, so they are shown as unavailable.
+- Members who never posted are not in the export, so they are not listed.
+- Times are read in this computer's time zone. Export and open the chat in the same time zone.
+- Android exports have no seconds, so runs of quick messages can be split into turns slightly differently than on iPhone.
+- The file does not say if 3/4 is 3 April or March 4. A date like 13/4 settles it. When none does, the page picks the reading that keeps the chat in order, tells you, and lets you switch.
+- Notices are recognised in English only. On iPhone, WhatsApp marks the lines it wrote itself. Any it wrote that are not recognised are counted as messages, and the page and image say so.
+- "This message was deleted" is also recognised in English only. On Android, in other languages, it counts as a message.
+- If someone pasted a chat log from the same kind of phone, its lines look exactly like real messages. They are counted, and can add people who are not in the group. Look through the names before you show them.
+- People are told apart by the name in the export, so two contacts saved under the same name are counted as one.
+- WhatsApp may leave the oldest messages out of a very long chat's export.

@@ -11,6 +11,8 @@ export interface Page {
   samples: { label: string; dataset: Dataset }[];
   view: { from: string; to: string; firstDay: string; lastDay: string; timeZone: string; weekStart: number; score?: boolean; weights?: Weights; showNames?: boolean };
   title: string;
+  /** Shown in an empty name field, by person id. */
+  hints?: Map<string, string>;
   /** Printed on the image to say where the numbers come from. */
   origin: string;
 }
@@ -193,7 +195,8 @@ function nameFields(): void {
     field.type = "text";
     field.maxLength = 40;
     field.autocomplete = "off";
-    field.value = person.name;
+    field.value = typed.get(person.id) ?? person.name;
+    field.placeholder = page.hints?.get(person.id) ?? "";
     field.addEventListener("input", () => {
       typed.set(person.id, field.value);
       input("names").checked = true;
@@ -223,11 +226,11 @@ function weightFields(): void {
     return { part, field, label };
   });
   get("weight-fields").replaceChildren(...fields.map(({ label }) => label));
-  get("reset-weights").addEventListener("click", () => {
+  get("reset-weights").onclick = () => {
     weights = { ...WEIGHTS };
     for (const { part, field } of fields) field.value = String(weights[part]);
     render();
-  });
+  };
 }
 
 /** A grid of pictures to choose one from. */
@@ -294,8 +297,12 @@ function imagePickers(): void {
   }
 }
 
-export function start(config: Page): void {
+let started = false;
+
+/** Shows a chat. `keep` is for the same chat read another way: every choice stays. Otherwise only colors and logo do. */
+export function start(config: Page, keep = false): void {
   page = config;
+  if (!keep) typed.clear();
   const { view } = page, sample = get<HTMLSelectElement>("sample");
   sample.replaceChildren(...page.samples.map(({ label }, i) => new Option(label, String(i))));
   sample.closest("label")!.hidden = page.samples.length < 2;
@@ -307,18 +314,25 @@ export function start(config: Page): void {
     input(id).max = view.lastDay;
     input(id).value = view[id];
   }
+  nameFields();
+  if (!keep) choose(view, page.title);
+  if (!started) {
+    started = true;
+    imagePickers();
+    get("controls").addEventListener("input", render);
+    input("title").addEventListener("input", render);
+    get("style").addEventListener("input", render);
+    get("save").addEventListener("click", save);
+  }
+  render();
+}
+
+function choose(view: Page["view"], title: string): void {
   get<HTMLSelectElement>("week").value = String(view.weekStart);
   input("names").checked = view.showNames ?? false;
   input("score").checked = view.score ?? false;
   get<HTMLSelectElement>("style").value = view.score ? "standings" : "highlights";
-  input("title").value = page.title;
+  input("title").value = title;
   weights = { ...(view.weights ?? WEIGHTS) };
-  nameFields();
   weightFields();
-  imagePickers();
-  get("controls").addEventListener("input", render);
-  input("title").addEventListener("input", render);
-  get("style").addEventListener("input", render);
-  get("save").addEventListener("click", save);
-  render();
 }

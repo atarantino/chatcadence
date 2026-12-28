@@ -35,3 +35,34 @@ export function weekStartOf(day: number, weekStart: number): number {
   const weekday = (((day + 4) % 7) + 7) % 7; // Day 0 was a Thursday.
   return day - ((weekday - weekStart + 7) % 7);
 }
+
+/**
+ * Turns a clock reading in `timeZone` into a moment. `clock` is the reading written as if it were UTC.
+ * When clocks go back, one reading happens twice: the later one is used if the first would come before `after`.
+ */
+export function momentOf(clock: number, timeZone: string, after = -Infinity): number {
+  const day = Math.floor(clock / DAY_MS), before = offsetOn(day - 1, timeZone), next = offsetOn(day + 2, timeZone);
+  if (before === next) return clock - before;
+  const real = [clock - before, clock - next].filter((at) => clockAt(at, timeZone) === clock).sort((a, b) => a - b);
+  // A reading that was skipped when clocks went forward is taken as if they had not.
+  return real.find((at) => at >= after) ?? real.at(-1) ?? clock - before;
+}
+
+const offsets = new Map<string, number>(), clocks = new Map<string, Intl.DateTimeFormat>();
+
+function offsetOn(day: number, timeZone: string): number {
+  const key = `${timeZone} ${day}`;
+  if (!offsets.has(key)) offsets.set(key, clockAt(day * DAY_MS, timeZone) - day * DAY_MS);
+  return offsets.get(key)!;
+}
+
+function clockAt(at: number, timeZone: string): number {
+  if (!clocks.has(timeZone)) {
+    clocks.set(timeZone, new Intl.DateTimeFormat("en-US", {
+      timeZone, calendar: "gregory", numberingSystem: "latn", hourCycle: "h23",
+      year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric",
+    }));
+  }
+  const p = Object.fromEntries(clocks.get(timeZone)!.formatToParts(at).map(({ type, value }) => [type, Number(value)]));
+  return Date.UTC(p["year"]!, p["month"]! - 1, p["day"], p["hour"], p["minute"], p["second"]);
+}
