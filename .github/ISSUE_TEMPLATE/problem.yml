@@ -1,0 +1,38 @@
+name: Something is wrong
+description: A wrong count, an error, or a chat that cannot be read
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Issues are public. Do not add real messages, names, phone numbers, chat exports, reports or screenshots of them.**
+        Replace names with Ann, Ben and so on. Names of groups count too.
+  - type: dropdown
+    id: source
+    attributes:
+      label: What were you reading?
+      options:
+        - iMessage
+        - WhatsApp for Mac
+        - WhatsApp export (web page)
+        - The demo, or something else
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: If a line from a WhatsApp export is read wrongly, make up a line in the same format.
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: macOS or phone version, browser or Node.js version, and WhatsApp version if it matters.
+  - type: checkboxes
+    id: private
+    attributes:
+      label: Before you post
+      options:
+        - label: I checked that nothing here comes from a real chat.
+          required: true

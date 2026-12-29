@@ -1,0 +1,10 @@
+name: Idea
+description: Suggest an award, a chat app or another improvement
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like, and what would you use it for?
+      description: Issues are public. Please do not add anything from a real chat.
+    validations:
+      required: true

@@ -74,7 +74,7 @@ WhatsApp's files are never changed. They are read from a private copy, which is 
 
 - **Only what synced to this Mac is counted.** The report says so when the history begins too late.
 - **Your own reactions may be too low.** WhatsApp for Mac does not always keep them. Some have no sender recorded: these are left out unless you add `--include-inferred`, or tick the box on the page.
-- WhatsApp does not document its database, so an update can break this. If it does, please open an issue.
+- **A WhatsApp update can break this.** If it does, please open an issue.
 
 ## The score
 
@@ -85,6 +85,32 @@ The score is off by default in your own reports. It is out of 100, and compares 
 | 35 | 30 | 20 | 10 | 5 |
 
 You can change the weights, and changed weights always show beside the scores. It is meant for fun: it rewards volume, and does not measure friendship. [How counting works](docs/COUNTING.md) has every rule.
+
+## Limitations
+
+**What it can see**
+
+- Only history on the device is counted. If Messages is set to delete old messages, or WhatsApp has not synced them to this Mac, they are missing. Very long WhatsApp exports can leave out the oldest messages.
+- The Mac commands read group chats only, not one-to-one chats.
+- WhatsApp exports have no reactions or silent members. WhatsApp for Mac may be missing some of your own reactions.
+
+**Who is who**
+
+- One person can appear as two, if they use both a phone number and an email in iMessage, or if WhatsApp has not linked their two ids.
+- Two people saved under the same name are counted as one in a WhatsApp export.
+- A chat log pasted into a WhatsApp chat can be counted as real messages in an export, and add people who are not in the group. Look through the names first.
+
+**What the score means**
+
+- Scores from different chats or periods cannot be compared. People who joined late are at a disadvantage.
+
+**How far it has been tested**
+
+- The counts were compared with real data for one iMessage group, one WhatsApp export and one WhatsApp for Mac group. Everything else is tested with made-up chats.
+- The pages were tested in Chrome on a Mac, not yet in Safari or on a phone.
+- Neither Apple nor WhatsApp documents its database, so an update to either app can break this.
+
+[How counting works](docs/COUNTING.md) has the details.
 
 ## Privacy
 
@@ -99,8 +125,10 @@ You can change the weights, and changed weights always show beside the scores. I
 npm run check   # types, build and tests
 ```
 
-There are no runtime dependencies. Tests and examples use made-up chats only. Please never add real chat data to an issue or pull request.
+There are no runtime dependencies. Tests and examples use made-up chats only. Please never add real chat data to an issue or pull request. Report security and privacy problems [privately](SECURITY.md).
 
 ## License
 
 [MIT](LICENSE). Logo icons are from Font Awesome Free: see [CREDITS.md](CREDITS.md).
+
+ChatCadence is an independent project. It is not affiliated with or endorsed by Apple, WhatsApp or Meta.
