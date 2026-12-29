@@ -4,6 +4,8 @@ See who keeps the group chat alive.
 
 ChatCadence counts the activity in a group chat: who posts, who starts conversations, who shows up every week and who hands out the reactions. It makes a report you can explore and an image you can share. It works with **iMessage** on a Mac and with **WhatsApp exports** on any computer.
 
+**[Try it with a WhatsApp chat](https://atarantino.github.io/chatcadence/)** or **[see the demo](https://atarantino.github.io/chatcadence/demo.html)**. There is nothing to install.
+
 It runs on your computer. Your messages never leave it, and message text never appears in a report.
 
 | Standings | Highlights |
@@ -14,7 +16,7 @@ It runs on your computer. Your messages never leave it, and message text never a
 
 ## Set up
 
-You need [Node.js](https://nodejs.org) 24 or newer.
+iMessage reports need this, and so does running your own copy of the WhatsApp page. First install [Node.js](https://nodejs.org) 24 or newer.
 
 ```sh
 git clone https://github.com/atarantino/chatcadence.git
@@ -30,8 +32,10 @@ To look around first, open `dist/demo.html` in a browser. It shows a made-up fan
 ## WhatsApp
 
 1. On your phone, open the group and tap its name. Choose **Export chat**, then **Without media**. On Android it is in the menu, under **More**.
-2. Send the file to your computer.
-3. Open `dist/whatsapp.html` in a browser and choose the file.
+2. Send the file to your computer, or save it on your phone.
+3. Open the [WhatsApp page](https://atarantino.github.io/chatcadence/) and choose the file.
+
+The page reads the file in your browser and is blocked from using the network, so the chat is not uploaded. GitHub hosts the page and can see that you visited it. To use your own copy instead, open `dist/whatsapp.html`.
 
 WhatsApp exports do not include reactions, or people who never posted. Joins and other notices are recognised in English only.
 

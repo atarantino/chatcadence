@@ -218,6 +218,7 @@ const CRC = Int32Array.from({ length: 256 }, (_, n) => {
 async function unzip(file: Blob, { method, packed, size, crc, offset, locked }: Entry): Promise<string> {
   if (locked) throw new ExportError("This zip file has a password. Unzip it first, then choose the .txt file inside.");
   if (size > MOST_TEXT) throw new ExportError("This file is too large to be a chat export.");
+  if (method === 8 && typeof DecompressionStream === "undefined") throw new ExportError("This browser is too old to open zip files. Update it, or unzip the file and choose the .txt file inside.");
   const head = new DataView(await file.slice(offset, offset + 30).arrayBuffer());
   if (head.byteLength < 30 || head.getUint32(0, true) !== 0x04034b50 || (method !== 0 && method !== 8)) throw new ExportError(DAMAGED);
   const from = offset + 30 + head.getUint16(26, true) + head.getUint16(28, true), body = file.slice(from, from + packed);

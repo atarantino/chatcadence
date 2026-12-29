@@ -33,12 +33,12 @@ async function page(name: string, title: string, intro: string, { dataBlock = ""
 await mkdir(`${root}dist`, { recursive: true });
 await Promise.all([
   page("demo", "ChatCadence demo",
-    "This demo uses a made-up fantasy football league. The page runs entirely in your browser and is blocked from using the network."),
+    "This demo uses a made-up fantasy football league. The page runs entirely in your browser and is blocked from using the network. <a href=\"whatsapp.html\">Use your own WhatsApp chat</a>."),
   // `chatcadence report --html` fills in %DATA%.
   page("report", "ChatCadence report",
     "This page is private to you: it is a file on your computer and is blocked from using the network. It holds message times and any names you added, but no message text.",
     { dataBlock: '<script type="application/json" id="data">%DATA%</script>\n' }),
   page("whatsapp", "ChatCadence for WhatsApp",
-    "Choose a chat you exported from WhatsApp. It is read inside this page, which is blocked from using the network, so nothing is uploaded or saved.",
+    "Choose a chat you exported from WhatsApp. It is read inside this page, which is blocked from using the network, so nothing is uploaded or saved. <a href=\"demo.html\">See a demo first</a>.",
     { importer: await readFile(`${root}src/web/import.html`, "utf8") }),
 ]);
