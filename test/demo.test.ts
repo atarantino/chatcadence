@@ -55,8 +55,8 @@ test("each built page is one file that blocks the network", async () => {
   for (const name of ["demo", "report", "whatsapp"]) {
     const page = await readFile(new URL(`../dist/${name}.html`, import.meta.url), "utf8");
     assert.match(page, /Content-Security-Policy" content="default-src 'none'; script-src 'sha256-/);
-    // The name of the SVG format, which browsers never load, and the link to the code. Any other address fails.
-    const text = page.replaceAll('"http://www.w3.org/2000/svg"', "").replace('<a href="https://github.com/atarantino/chatcadence" ', "");
+    // The name of the SVG format, which browsers never load, and links to the code. Any other address fails.
+    const text = page.replaceAll('"http://www.w3.org/2000/svg"', "").replace(/<a href="https:\/\/github\.com\/atarantino\/chatcadence(#[a-z-]+)?" /g, "");
     assert.ok(!/unsafe-inline|unsafe-eval|https?:\/\/|%(CSP|STYLE|SCRIPT|TITLE|INTRO|DATABLOCK|IMPORT)%/.test(text));
     assert.ok(!/<(link|img|iframe)\b|\ssrc=/.test(page));
     assert.match(page, /Fonticons, Inc\., CC BY 4\.0/);

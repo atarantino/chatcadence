@@ -157,6 +157,12 @@ export function run(args: string[], { out, err }: Output): number {
       const file = values.html === undefined ? null : resolve(values.html);
       if (file && existsSync(file)) throw new UsageError(`${file} already exists. Choose another name or delete it first.`);
       const { dataset, skipped, notes } = db.read([...new Set(ids)], asOf);
+      const newest = dataset.messages.reduce((most, m) => Math.max(most, m.at), -Infinity);
+      // The app only has what it has synced, so a report can be hours behind the phone.
+      if (values["as-of"] === undefined && newest > -Infinity && day(newest) <= to) {
+        const when = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZone });
+        notes.push(`Newest message: ${when.format(newest)}. If that looks old, open ${db.app} and let it sync, then try again.`);
+      }
       if (values.contacts) {
         const known = lookUp(dataset.people.map((p) => p.id), values["contacts-folder"] ?? CONTACTS_FOLDER);
         // A contact can be saved under a phone number or an email.
@@ -194,8 +200,8 @@ export function run(args: string[], { out, err }: Output): number {
         if (inferredReactions && !includeInferred) {
           out(`${count(inferredReactions, "reaction")} without a recorded sender not counted. To count them, tick "Include inferred reactions" on the page.`);
         }
-        for (const note of notes) out(note);
         if (unnamed.length) out(`No name for ${unnamed.join(", ")}. Add one on the page, or with --name ${unnamed[0]!.slice(7)}=Sam.`);
+        for (const note of notes) out(note);
         return 0;
       }
       out(values.json ? JSON.stringify(asJson(counted), null, 2) : asText(counted));

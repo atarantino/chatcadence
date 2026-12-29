@@ -312,6 +312,8 @@ test("the command counts correctly, leaks nothing, leaves no copy and changes no
   assert.match(plain.text, /1 reaction has an inferred sender\. Not counted\./);
   assert.match(plain.text, /1 entry of a kind this version does not know was not counted \(kind 66\)/);
   assert.match(plain.text, /may be too low/);
+  assert.match(plain.text, /Newest message: Mar 2, 2026, 8:20\sPM\. If that looks old, open WhatsApp/);
+  assert.doesNotMatch(cli(...report, "--as-of", "2026-03-02T21:00:00Z").text, /Newest message/);
   assert.match(cli(...report, "--include-inferred").text, /2 messages, 3 reactions/);
   assert.equal(JSON.parse(cli(...report, "--json").text).totals.reactions, 2);
   const folder = join(fake.folder, "contacts");

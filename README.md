@@ -37,7 +37,7 @@ To look around first, open `dist/demo.html` in a browser. It shows a made-up fan
 
 The page reads the file in your browser and is blocked from using the network, so the chat is not uploaded. GitHub hosts the page and can see that you visited it. To use your own copy instead, open `dist/whatsapp.html`.
 
-WhatsApp exports do not include reactions, or people who never posted. On a Mac, [reading the app](#whatsapp-for-mac) gets both. Joins and other notices are recognised in English only.
+WhatsApp exports do not include reactions, or people who never posted. On a Mac, [reading the app](#reactions) gets both. Joins and other notices are recognised in English only.
 
 ## iMessage
 
@@ -72,9 +72,25 @@ node src/cli/main.ts report --whatsapp --chat 5 --from 2026-09-08 --to 2026-11-3
 
 WhatsApp's files are never changed. They are read from a private copy, which is deleted as soon as it is open. If the program is forced to stop at that moment, the next `--whatsapp` command deletes what was left.
 
-- **Only what synced to this Mac is counted.** The report says so when the history begins too late.
+- **Only what synced to this Mac is counted.** Open WhatsApp first and let it catch up. The report says when its newest message was sent, and when the history begins too late.
 - **Your own reactions may be too low.** WhatsApp for Mac does not always keep them. Some have no sender recorded: these are left out unless you add `--include-inferred`, or tick the box on the page.
 - **A WhatsApp update can break this.** If it does, please open an issue.
+
+## Reactions
+
+| Source | Reactions |
+|---|---|
+| iMessage on a Mac | Yes |
+| WhatsApp for Mac | Yes, though some of your own may be missing |
+| WhatsApp export, including the web page | No. WhatsApp leaves them out of the file |
+
+There is no way to get WhatsApp reactions on a phone alone. To count them:
+
+1. On a Mac, install [WhatsApp for Mac](https://www.whatsapp.com/download) and link it to your phone.
+2. Open it and wait until the newest messages from your phone show up.
+3. Follow [Set up](#set-up), then make a report with `--whatsapp`, as shown [above](#whatsapp-for-mac).
+
+Your own reactions often have no sender recorded. Add `--include-inferred` to count them, or tick **Include inferred reactions** on the report page. Removed reactions are never counted, and reactions to your own messages do not count for anyone.
 
 ## The score
 
@@ -107,7 +123,7 @@ You can change the weights, and changed weights always show beside the scores. I
 **How far it has been tested**
 
 - The counts were compared with real data for one iMessage group, one WhatsApp export and one WhatsApp for Mac group. Everything else is tested with made-up chats.
-- The pages were tested in Chrome on a Mac, not yet in Safari or on a phone.
+- The pages were tested in Chrome on a Mac, and the WhatsApp page with a real export in Safari on an iPhone. Android phones have not been tried.
 - Neither Apple nor WhatsApp documents its database, so an update to either app can break this.
 
 [How counting works](docs/COUNTING.md) has the details.
