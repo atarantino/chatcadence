@@ -3,32 +3,10 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { settleReactions, type Dataset, type Message, type Reaction, type ReactionEvent } from "../engine/index.ts";
+import { ME, ReaderError, type GroupChat } from "./reader.ts";
 import { whollyUnsent } from "./unsent.ts";
 
 export const MESSAGES_DB = join(homedir(), "Library/Messages/chat.db");
-export const ME = "me";
-
-export type Problem = "missing" | "denied" | "busy" | "unfamiliar";
-export class ReaderError extends Error {
-  readonly problem: Problem;
-  constructor(problem: Problem, message: string) {
-    super(message);
-    this.problem = problem;
-  }
-}
-
-export interface GroupChat {
-  id: number;
-  name: string;
-  /** Includes the owner of this Mac. */
-  members: number;
-  messages: number;
-  firstAt: number;
-  lastAt: number;
-  /** Other records with the same name and exactly the same members. */
-  twins: number[];
-}
-
 /** Rows that are not messages, by reason. */
 export interface Skipped {
   system: number; failed: number; scheduled: number; unsent: number; empty: number;

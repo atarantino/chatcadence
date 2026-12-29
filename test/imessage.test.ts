@@ -6,7 +6,8 @@ import { DatabaseSync } from "node:sqlite";
 import { after, test } from "node:test";
 import { run } from "../src/cli/run.ts";
 import { analyze } from "../src/engine/index.ts";
-import { MessagesDatabase, ReaderError } from "../src/readers/imessage.ts";
+import { MessagesDatabase } from "../src/readers/imessage.ts";
+import { ReaderError } from "../src/readers/reader.ts";
 import { whollyUnsent } from "../src/readers/unsent.ts";
 
 const folder = mkdtempSync(join(tmpdir(), "chatcadence-test-"));

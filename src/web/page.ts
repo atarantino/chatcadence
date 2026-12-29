@@ -9,7 +9,7 @@ import { describeStandings, drawStandings } from "./standings.ts";
 
 export interface Page {
   samples: { label: string; dataset: Dataset }[];
-  view: { from: string; to: string; firstDay: string; lastDay: string; timeZone: string; weekStart: number; score?: boolean; weights?: Weights; showNames?: boolean };
+  view: { from: string; to: string; firstDay: string; lastDay: string; timeZone: string; weekStart: number; score?: boolean; weights?: Weights; showNames?: boolean; includeInferred?: boolean };
   title: string;
   /** A key of `ICONS`. */
   logo?: string;
@@ -334,6 +334,7 @@ function choose(view: Page["view"], title: string): void {
   get<HTMLSelectElement>("week").value = String(view.weekStart);
   input("names").checked = view.showNames ?? false;
   input("score").checked = view.score ?? false;
+  input("inferred").checked = view.includeInferred ?? false;
   get<HTMLSelectElement>("style").value = view.score ? "standings" : "highlights";
   input("title").value = title;
   weights = { ...(view.weights ?? WEIGHTS) };

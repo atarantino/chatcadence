@@ -10,7 +10,7 @@ export interface Package {
   messages: [number, number][];
   /** Message index (negative when not found, one number per missing message), part, giver index (-1 when unknown), time, 1 when inferred. */
   reactions: [number, number, number, number, 0 | 1][] | null;
-  view: { from: string; to: string; firstDay: string; lastDay: string; timeZone: string; weekStart: number; score?: boolean; weights?: Weights; showNames?: boolean };
+  view: { from: string; to: string; firstDay: string; lastDay: string; timeZone: string; weekStart: number; score?: boolean; weights?: Weights; showNames?: boolean; includeInferred?: boolean };
 }
 
 export function pack(dataset: Dataset, view: Package["view"]): Package {

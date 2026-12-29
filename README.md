@@ -2,7 +2,7 @@
 
 See who keeps the group chat alive.
 
-ChatCadence counts the activity in a group chat: who posts, who starts conversations, who shows up every week and who hands out the reactions. It makes a report you can explore and an image you can share. It works with **iMessage** on a Mac and with **WhatsApp exports** on any computer.
+ChatCadence counts the activity in a group chat: who posts, who starts conversations, who shows up every week and who hands out the reactions. It makes a report you can explore and an image you can share. It works with **iMessage** and **WhatsApp** on a Mac, and with **WhatsApp exports** on any computer or phone.
 
 **[Try it with a WhatsApp chat](https://atarantino.github.io/chatcadence/)** or **[see the demo](https://atarantino.github.io/chatcadence/demo.html)**. There is nothing to install.
 
@@ -16,7 +16,7 @@ It runs on your computer. Your messages never leave it, and message text never a
 
 ## Set up
 
-iMessage reports need this, and so does running your own copy of the WhatsApp page. First install [Node.js](https://nodejs.org) 24 or newer.
+Reports from the apps on your Mac need this, and so does running your own copy of the WhatsApp page. First install [Node.js](https://nodejs.org) 24 or newer.
 
 ```sh
 git clone https://github.com/atarantino/chatcadence.git
@@ -29,7 +29,7 @@ To look around first, open `dist/demo.html` in a browser. It shows a made-up fan
 
 ![The report page, with totals, highlights and the share image](docs/images/page.png)
 
-## WhatsApp
+## WhatsApp exports
 
 1. On your phone, open the group and tap its name. Choose **Export chat**, then **Without media**. On Android it is in the menu, under **More**.
 2. Send the file to your computer, or save it on your phone.
@@ -37,7 +37,7 @@ To look around first, open `dist/demo.html` in a browser. It shows a made-up fan
 
 The page reads the file in your browser and is blocked from using the network, so the chat is not uploaded. GitHub hosts the page and can see that you visited it. To use your own copy instead, open `dist/whatsapp.html`.
 
-WhatsApp exports do not include reactions, or people who never posted. Joins and other notices are recognised in English only.
+WhatsApp exports do not include reactions, or people who never posted. On a Mac, [reading the app](#whatsapp-for-mac) gets both. Joins and other notices are recognised in English only.
 
 ## iMessage
 
@@ -61,6 +61,21 @@ The first command lists your group chats and their numbers. The second makes a r
 
 Run `node src/cli/main.ts --help` for the rest.
 
+## WhatsApp for Mac
+
+This includes reactions and silent members. Install [WhatsApp for Mac](https://www.whatsapp.com/download), link it to your phone and let it sync. Give access as for iMessage above, then add `--whatsapp` to the same commands:
+
+```sh
+node src/cli/main.ts chats --whatsapp
+node src/cli/main.ts report --whatsapp --chat 5 --from 2026-09-08 --to 2026-11-30 --contacts --score --html report.html
+```
+
+WhatsApp's files are never changed. They are read from a private copy, which is deleted as soon as it is open.
+
+- **Only what synced to this Mac is counted.** The report says so when the history begins too late.
+- **Your own reactions may be too low.** WhatsApp for Mac does not always keep them. Some have no sender recorded: these are left out unless you add `--include-inferred`, or tick the box on the page.
+- WhatsApp does not document its database, so an update can break this. If it does, please open an issue.
+
 ## The score
 
 The score is off by default in your own reports. It is out of 100, and compares people within one chat and period:
@@ -74,7 +89,7 @@ You can change the weights, and changed weights always show beside the scores. I
 ## Privacy
 
 - The pages are blocked from using the network, so they cannot send anything.
-- A saved iMessage report holds message times and any names you added, but no message text, phone numbers or emails. **Share the image, not the report file.**
+- A saved report holds message times and any names you added, but no message text, phone numbers or emails. **Share the image, not the report file.**
 - Names start hidden unless you ask for them, and unsaved phone numbers are never shown as names.
 - Check with the group before you post an image.
 

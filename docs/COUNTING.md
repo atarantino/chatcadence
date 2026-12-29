@@ -77,6 +77,30 @@ The Messages database on this Mac is opened read-only. Tests on message text, su
 - The same phone number in different formats is one person. Someone who uses both a phone number and an email appears as two people.
 - People who have left are listed if they posted or reacted.
 
+## How WhatsApp for Mac is read
+
+WhatsApp's database is copied to a private folder, opened, and the copy deleted at once, so WhatsApp's own files are never written to. Message text is only tested for being empty, inside the database. Two smaller files are copied the same way, to match hidden account ids with phone numbers and to look up names. Your own account id is read from WhatsApp's settings.
+
+| In the database | How it is counted |
+|---|---|
+| Text, photos, videos, voice messages, files, stickers, polls, contacts and locations | Message |
+| Deleted for everyone | Not counted |
+| Joins, name changes and other notices, and calls | Not counted |
+| Kinds of entry this version does not know | Not counted, and reported with their number |
+| A reaction with its sender | Reaction |
+| A reaction stored as your own | Reaction |
+| The only reaction on a message without a sender | Inferred to be yours |
+| Several reactions on one message without a sender | Unknown person |
+| Reactions taken back | Not counted |
+
+- WhatsApp documents none of this. It is based on open-source readers that worked it out from real databases: see [CREDITS](../CREDITS.md).
+- WhatsApp for Mac does not always keep your own reactions, so yours may be too low. Every report says so in the terminal.
+- WhatsApp refers to people by phone number or by a hidden id. They are joined into one person when WhatsApp knows both. If it does not, someone can appear twice.
+- With `--contacts`, names come from this Mac's Contacts, then WhatsApp's address book, then the name each person chose in WhatsApp.
+- People who have left are listed if they posted or reacted.
+- Messages you sent that failed are counted, because it is not known how WhatsApp marks them.
+- Reactions are read as they stand now. With `--as-of`, one that was changed later is missing.
+
 ## How a WhatsApp export is read
 
 The page opens the .txt file, or the one inside the .zip, and reads it in your browser. In a zip it opens `_chat.txt`, or else the only text file with WhatsApp in its name, or else the only text file. If that leaves a choice, it asks you to unzip it. Photos and other files are never opened. For each line it keeps who wrote it and when; the text is only checked for WhatsApp's own wording.

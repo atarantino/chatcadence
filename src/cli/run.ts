@@ -2,17 +2,21 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { analyze, formatDay, labels, localDay, parseDay, PARTS, scoreRecap, usualWeights, WEIGHTS, type Recap, type Weights } from "../engine/index.ts";
+import { analyze, formatDay, labels, localDay, parseDay, PARTS, scoreRecap, usualWeights, WEIGHTS, type Dataset, type Recap, type Weights } from "../engine/index.ts";
 import { contactNames, CONTACTS_FOLDER } from "../readers/contacts.ts";
-import { ME, MESSAGES_DB, MessagesDatabase, ReaderError, type Skipped } from "../readers/imessage.ts";
+import { MESSAGES_DB, MessagesDatabase } from "../readers/imessage.ts";
+import { ME, ReaderError, type GroupChat } from "../readers/reader.ts";
+import { WHATSAPP_FOLDER, WhatsAppDatabase } from "../readers/whatsapp-mac.ts";
 import { caveats, count, longDay, number, period, weightsNote } from "../web/copy.ts";
 import { fillPage, pack } from "../web/package.ts";
 
 const HELP = `ChatCadence: see who keeps the group chat alive.
 
-  chatcadence doctor                 Check that Messages can be read
+  chatcadence doctor                 Check that your chats can be read
   chatcadence chats                  List your group chats
   chatcadence report --chat <id>     Count one group chat
+
+These read iMessage. Add --whatsapp to any of them to read WhatsApp for Mac instead.
 
 Report options:
   --chat <id>[,<id>]     Chat number from "chats". Give two to join records of one group
@@ -21,11 +25,13 @@ Report options:
   --week-start <day>     mon, tue, wed, thu, fri, sat or sun (default: mon)
   --timezone <name>      Such as America/New_York (default: this Mac's)
   --html <file>          Save an interactive report page, where you can also make the share image
-  --contacts             Look up first names in this Mac's Contacts, for this chat only
+  --contacts             Look up first names in this Mac's Contacts, for this chat only. With --whatsapp,
+                         names from WhatsApp fill the gaps
   --name <number>=<name> Name someone yourself, such as --name 12=Sam for Member 12. Repeatable
   --score                Add the participation score. With --html, opens on the standings image
   --weights <5 numbers>  Change what the score rewards: messages, active weeks, starts, reactions given,
                          reactions received (default: 35,30,20,10,5). Turns the score on
+  --include-inferred     Also count reactions whose sender was worked out rather than recorded
   --json                 Print the counts as JSON
 
 Everything is read-only and stays on this Mac. Message text is never shown or saved.
@@ -35,12 +41,50 @@ const DAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", 
 export interface Output { out: (text: string) => void; err: (text: string) => void }
 class UsageError extends Error {}
 
+type Skipped = Partial<Record<keyof typeof SKIPPED, number>>;
+/** One chat app on this Mac. */
+interface Source {
+  app: string;
+  groups(): GroupChat[];
+  read(chats: number[], before: number): { dataset: Dataset; skipped: Skipped; notes: string[] };
+  /** Names the app itself knows. */
+  names(people: string[]): Map<string, { first: string; last: string }>;
+  close(): void;
+}
+
+function openMessages(path: string = MESSAGES_DB): Source {
+  const db = new MessagesDatabase(path);
+  return {
+    app: "Messages", groups: () => db.groups(), close: () => db.close(), names: () => new Map(),
+    read: (chats, before) => ({ ...db.read(chats, before), notes: [] }),
+  };
+}
+
+function openWhatsApp(folder: string = WHATSAPP_FOLDER): Source {
+  const db = new WhatsAppDatabase(folder);
+  return {
+    app: "WhatsApp", groups: () => db.groups(), close: () => db.close(), names: (people) => db.names(people),
+    read: ([chat, ...more], before) => {
+      if (more.length) throw new UsageError("With --whatsapp, give one chat.");
+      const { dataset, skipped, unfamiliarKinds } = db.read(chat!, before);
+      const notes = ["WhatsApp for Mac does not always keep your own reactions, so yours may be too low."];
+      if (!db.knowsOwner) notes.push("WhatsApp did not say which member is you, so you may be listed twice.");
+      if (skipped.unfamiliar) {
+        notes.push(`${count(skipped.unfamiliar, "entry", "entries")} of a kind this version does not know ` +
+          `${skipped.unfamiliar === 1 ? "was" : "were"} not counted (kind ${unfamiliarKinds.join(", ")}).`);
+      }
+      return { dataset, skipped, notes };
+    },
+  };
+}
+
 export function run(args: string[], { out, err }: Output): number {
   try {
     const { values, positionals } = parseArgs({
       args, allowPositionals: true, options: {
         chat: { type: "string" }, from: { type: "string" }, to: { type: "string" }, "as-of": { type: "string" },
         "week-start": { type: "string", default: "mon" }, timezone: { type: "string" }, db: { type: "string" },
+        whatsapp: { type: "boolean" }, "include-inferred": { type: "boolean" },
         html: { type: "string" }, contacts: { type: "boolean" }, "contacts-folder": { type: "string" },
         name: { type: "string", multiple: true }, score: { type: "boolean" }, weights: { type: "string" }, json: { type: "boolean" }, help: { type: "boolean", short: "h" },
       },
@@ -50,13 +94,13 @@ export function run(args: string[], { out, err }: Output): number {
     if (positionals.length > 1 || !["doctor", "chats", "report"].includes(command)) {
       throw new UsageError(`Unknown command: ${positionals.join(" ")}`);
     }
-    const db = new MessagesDatabase(values.db ?? MESSAGES_DB);
+    const db = values.whatsapp ? openWhatsApp(values.db) : openMessages(values.db);
     try {
       const timeZone = values.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
       const day = (at: number) => formatDay(localDay(at, timeZone));
       const groups = db.groups();
       if (command === "doctor") {
-        out(`Messages can be read. ${count(groups.length, "group chat")} found.`);
+        out(`${db.app} can be read. ${count(groups.length, "group chat")} found.`);
         const oldest = groups.reduce((least, g) => Math.min(least, g.firstAt), Infinity);
         if (groups.length) out(`The oldest group message on this Mac is from ${longDay(day(oldest))}.`);
         return 0;
@@ -96,9 +140,10 @@ export function run(args: string[], { out, err }: Output): number {
       if (values.html && values.json) throw new UsageError("Use --html or --json, not both.");
       const file = values.html === undefined ? null : resolve(values.html);
       if (file && existsSync(file)) throw new UsageError(`${file} already exists. Choose another name or delete it first.`);
-      const { dataset, skipped } = db.read([...new Set(ids)], asOf);
+      const { dataset, skipped, notes } = db.read([...new Set(ids)], asOf);
       if (values.contacts) {
         const known = lookUp(dataset.people.map((p) => p.id), values["contacts-folder"] ?? CONTACTS_FOLDER);
+        fillGaps(known, db.names(dataset.people.map((p) => p.id).filter((id) => id !== ME && !known.has(id))));
         for (const p of dataset.people) p.name = known.get(p.id) ?? p.name;
       }
       for (const entry of values.name ?? []) {
@@ -108,12 +153,13 @@ export function run(args: string[], { out, err }: Output): number {
         named.name = name.trim();
       }
       for (const p of dataset.people) p.name = clean(p.name);
-      const recap = analyze(dataset, { from, to, timeZone, weekStart });
-      const names = labels(dataset.people, true);
+      const includeInferred = Boolean(values["include-inferred"]);
+      const recap = analyze(dataset, { from, to, timeZone, weekStart, includeInferred });
+      const names = labels(dataset.people, true), counted = { recap, names, skipped, notes, weights: score ? weights : null };
       if (file) {
         const firstAt = dataset.messages.reduce((least, m) => Math.min(least, m.at), asOf);
         const firstDay = [day(firstAt), from].sort()[0]!, lastDay = [day(asOf), to].sort()[1]!;
-        const view = { from, to, firstDay, lastDay, timeZone, weekStart, score, weights,
+        const view = { from, to, firstDay, lastDay, timeZone, weekStart, score, weights, includeInferred,
           // Asking for names is choosing to see them.
           showNames: Boolean(values.contacts || values.name) };
         const page = fillPage(template(), pack(dataset, view));
@@ -126,11 +172,15 @@ export function run(args: string[], { out, err }: Output): number {
         const unnamed = dataset.people.flatMap((p, i) => (p.name ? [] : [`Member ${i + 1}`]));
         out(`${period(from, to)}: ${count(recap.totals.messages, "message")}, ${count(recap.totals.reactions ?? 0, "reaction")}.`);
         out(`Saved ${file}`);
+        const { inferredReactions } = recap.quality;
+        if (inferredReactions && !includeInferred) {
+          out(`${count(inferredReactions, "reaction")} without a recorded sender not counted. To count them, tick "Include inferred reactions" on the page.`);
+        }
+        for (const note of notes) out(note);
         if (unnamed.length) out(`No name for ${unnamed.join(", ")}. Add one on the page, or with --name ${unnamed[0]!.slice(7)}=Sam.`);
         return 0;
       }
-      out(values.json ? JSON.stringify(asJson(recap, names, skipped, score ? weights : null), null, 2)
-        : asText(recap, names, skipped, score ? weights : null));
+      out(values.json ? JSON.stringify(asJson(counted), null, 2) : asText(counted));
       return 0;
     } finally {
       db.close();
@@ -173,6 +223,19 @@ function lookUp(ids: string[], folder: string): Map<string, string> {
   return found;
 }
 
+/** Adds names from the app, telling two people with the same first name apart where it can. */
+function fillGaps(known: Map<string, string>, more: Map<string, { first: string; last: string }>): void {
+  const firsts = [...known.values(), ...[...more.values()].map((name) => name.first)].map((name) => name.toLowerCase());
+  for (const [id, { first, last }] of more) {
+    const clash = firsts.filter((name) => name === first.toLowerCase()).length > 1;
+    known.set(id, clash && last ? `${first} ${[...last][0]}.` : first);
+  }
+}
+
+interface Counted {
+  recap: Recap; names: Map<string, string>; skipped: Skipped; notes: string[]; weights: Weights | null;
+}
+
 function template(): string {
   try {
     return readFileSync(new URL("../../dist/report.html", import.meta.url), "utf8");
@@ -181,7 +244,7 @@ function template(): string {
   }
 }
 
-function asText(recap: Recap, names: Map<string, string>, skipped: Skipped, weights: Weights | null): string {
+function asText({ recap, names, skipped, notes, weights }: Counted): string {
   const { totals, options } = recap;
   const people = [...recap.people].sort((a, b) => b.messages - a.messages);
   const lines = [
@@ -198,9 +261,9 @@ function asText(recap: Recap, names: Map<string, string>, skipped: Skipped, weig
     if (!usualWeights(weights)) lines.push(weightsNote(recap, weights));
   }
   const left = Object.entries(SKIPPED).filter(([key]) => skipped[key as keyof Skipped])
-    .map(([key, [one, many]]) => count(skipped[key as keyof Skipped], one, many));
+    .map(([key, [one, many]]) => count(skipped[key as keyof Skipped]!, one!, many));
   const { selfReactions, unknownTarget, targetOutsidePeriod } = recap.quality;
-  lines.push("", "Based on history available on this device.", ...caveats(recap));
+  lines.push("", "Based on history available on this device.", ...caveats(recap), ...notes);
   if (left.length) lines.push(`Not messages, across all history read: ${left.join(", ")}.`);
   const reactions = [
     selfReactions && `${number(selfReactions)} to the person's own message`,
@@ -211,21 +274,24 @@ function asText(recap: Recap, names: Map<string, string>, skipped: Skipped, weig
   return lines.join("\n");
 }
 
-const SKIPPED: Record<keyof Skipped, [string, string]> = {
+const SKIPPED = {
   system: ["system notice", "system notices"], failed: ["failed message", "failed messages"],
   scheduled: ["scheduled message", "scheduled messages"],
   unsent: ["unsent message", "unsent messages"], empty: ["empty entry", "empty entries"],
   pollVotes: ["poll vote or update", "poll votes or updates"],
   linkPreviews: ["duplicate link preview", "duplicate link previews"],
   stickers: ["sticker placed on a message", "stickers placed on messages"],
-};
+  calls: ["call", "calls"], deleted: ["deleted message", "deleted messages"],
+  unfamiliar: ["unfamiliar entry", "unfamiliar entries"],
+  unreadableReactions: ["reaction that could not be read", "reactions that could not be read"],
+} satisfies Record<string, [string, string]>;
 
 /** Phone numbers and emails are used as ids while counting, so they are swapped for labels here. */
-function asJson(recap: Recap, names: Map<string, string>, skipped: Skipped, weights: Weights | null): object {
+function asJson({ recap, names, skipped, notes, weights }: Counted): object {
   const relabel = <T extends { id: string }>({ id, ...rest }: T) => ({ name: names.get(id)!, ...rest });
   return {
     ...recap, people: recap.people.map(relabel),
-    ...(weights ? { weights, scores: scoreRecap(recap, weights).map(relabel) } : {}), skipped,
+    ...(weights ? { weights, scores: scoreRecap(recap, weights).map(relabel) } : {}), skipped, notes,
   };
 }
 
