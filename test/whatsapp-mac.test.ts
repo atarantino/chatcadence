@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -6,16 +7,24 @@ import { DatabaseSync } from "node:sqlite";
 import { after, test } from "node:test";
 import { run } from "../src/cli/run.ts";
 import { analyze } from "../src/engine/index.ts";
+import { PropertyList } from "../src/readers/plist.ts";
 import { ReaderError } from "../src/readers/reader.ts";
 import { WhatsAppDatabase } from "../src/readers/whatsapp-mac.ts";
 import { storedReactions } from "../src/readers/whatsapp-reactions.ts";
 
 /** Settings that say the owner is 15550100009, also known as 900000000009@lid. */
 const SETTINGS = "YnBsaXN0MDDVAQIDBAUGBwoLDFROYW1lVU90aGVyW093bkphYmJlcklEU2xpZGcA3ABuAO8AYwBvAGQAZVZTRUNSRVSiCAkQARACXxAcMTU1NTAxMDAwMDk6M0BzLndoYXRzYXBwLm5ldF8QEDkwMDAwMDAwMDAwOUBsaWRReAgTGB4qLj1ER0lLan0AAAAAAAABAQAAAAAAAAANAAAAAAAAAAAAAAAAAAAAfw==";
+/** This account is 15550100003, and the one before it was 15550100001. */
+const TWO_ACCOUNTS = "YnBsaXN0MDDSAQIDBF8QD0xhc3RPd25KYWJiZXJJRFtPd25KYWJiZXJJRF8QGjE1NTUwMTAwMDAxQHMud2hhdHNhcHAubmV0XxAaMTU1NTAxMDAwMDNAcy53aGF0c2FwcC5uZXQIDR8rSAAAAAAAAAEBAAAAAAAAAAUAAAAAAAAAAAAAAAAAAABl";
+const BARE_ACCOUNT = "YnBsaXN0MDDRAQJbT3duSmFiYmVySURbMTU1NTAxMDAwMDMICxcAAAAAAAABAQAAAAAAAAADAAAAAAAAAAAAAAAAAAAAIw=="; // 15550100003
 const NOON = Date.parse("2026-03-02T12:00:00Z"), MIN = 60_000, SECRET = "SECRET words";
 const DAY = { from: "2026-03-02", to: "2026-03-02", timeZone: "UTC" };
 const folder = mkdtempSync(join(tmpdir(), "wa-test-"));
 after(() => rmSync(folder, { recursive: true }));
+/** Copies are made here, so a copy left behind by another run is not mistaken for ours. */
+const copies = join(folder, "copies");
+mkdirSync(copies);
+process.env["TMPDIR"] = copies;
 
 const varint = (n: number): number[] => (n < 128 ? [n] : [(n % 128) | 128, ...varint(Math.floor(n / 128))]);
 const block = (field: number, data: number[] | string): number[] => {
@@ -92,7 +101,7 @@ test("messages count; notices, calls, deleted, empty and unfamiliar rows do not"
   assert.equal(dataset.messages.length, 16);
   assert.deepEqual(skipped, { system: 4, calls: 1, deleted: 1, empty: 1, unfamiliar: 3, unreadableReactions: 0 });
   assert.deepEqual(unfamiliarKinds, [12, 66]);
-  assert.deepEqual(groups.map(({ id, members, messages }) => [id, members, messages]), [[1, 4, 17]]);
+  assert.deepEqual(groups.map(({ id, members, messages }) => [id, members, messages]), [[1, 4, 16]]);
 });
 
 test("a person is one person, by hidden id or by phone number, and so are you", () => {
@@ -141,17 +150,22 @@ test("a reaction without a sender is inferred to be yours only when nothing cont
 });
 
 test("damaged reaction records are reported, never guessed", () => {
-  const whole = receipt(by(BO, 1)), later = NOON + 60 * MIN;
-  assert.equal(storedReactions(whole, later).entries.length, 1);
-  assert.deepEqual(storedReactions(null, later), { entries: [], unreadable: 0 });
-  assert.deepEqual(storedReactions(new Uint8Array(), later), { entries: [], unreadable: 0 });
+  const whole = receipt(by(BO, 1));
+  assert.equal(storedReactions(whole).entries.length, 1);
+  assert.deepEqual(storedReactions(null), { entries: [], damaged: 0 });
+  assert.deepEqual(storedReactions(new Uint8Array()), { entries: [], damaged: 0 });
   for (let cut = 1; cut < whole.length; cut++) {
-    const { entries } = storedReactions(whole.subarray(0, cut), later);
+    const { entries } = storedReactions(whole.subarray(0, cut));
     assert.equal(entries.length, 0, `cut at ${cut}`);
   }
-  assert.equal(storedReactions(whole.subarray(0, -3), later).unreadable, 1);
-  const undated = new Uint8Array(block(7, block(1, [...block(2, BO), ...block(3, "👍")])));
-  assert.deepEqual(storedReactions(undated, later), { entries: [], unreadable: 1 });
+  assert.equal(storedReactions(whole.subarray(0, -3)).damaged, 1);
+  const fake = new Fake(), like = (...parts: number[][]) => block(1, [...parts.flat(), ...block(3, "👍")]);
+  fake.post("undated", 1, 0, {}, receipt(like(block(2, BO))));
+  fake.post("odd sender", 1, 1, {}, receipt(like(num(2, 5), num(4, at(2)))));
+  fake.post("undated and nameless", 1, 2, {}, receipt(like(), by(null, 3)));
+  const { dataset, skipped } = fake.read();
+  assert.equal(skipped.unreadableReactions, 2);
+  assert.deepEqual(dataset.reactions!.map((r) => [r.by, r.attribution]), [[null, "explicit"], [null, "explicit"]]);
 });
 
 test("messages in the same second keep WhatsApp's order, copies count once, and the cutoff applies", () => {
@@ -163,6 +177,80 @@ test("messages in the same second keep WhatsApp's order, copies count once, and 
   fake.post("late", 1, 10);
   const { dataset } = fake.read(at(10)), recap = analyze(dataset, DAY);
   assert.deepEqual([recap.totals.messages, recap.totals.turns, recap.totals.reactions, recap.quality.duplicateMessages], [3, 2, 1, 1]);
+});
+
+test("reactions are gathered from every copy of a message, and later ones still make a missing sender unclear", () => {
+  const fake = new Fake();
+  fake.post("added", 1, 0);
+  fake.post("added", 1, 0, {}, receipt(by(BO, 1)));
+  fake.post("taken back", 1, 1, {}, receipt(by(BO, 2)));
+  fake.post("taken back", 1, 1, {}, receipt(by(BO, 3, "")));
+  fake.post("same twice", 1, 2, {}, receipt(by(null, 3)));
+  fake.post("same twice", 1, 2, {}, receipt(by(null, 3)));
+  fake.post("one later", 1, 3, {}, receipt(by(null, 4), by(null, 90)));
+  const { dataset } = fake.read(at(60));
+  assert.deepEqual(dataset.reactions!.map((r) => [r.target, r.by, r.attribution]),
+    [["m000000000", BO, "explicit"], ["m000000004", "me", "inferred"], ["m000000006", null, "explicit"]]);
+});
+
+test("a message without a kind is not taken for text", () => {
+  const fake = new Fake();
+  fake.post("a", 1, 0, { ZMESSAGETYPE: null });
+  const { dataset, skipped } = fake.read();
+  assert.deepEqual([dataset.messages.length, skipped.unfamiliar], [0, 1]);
+});
+
+test("an earlier account on this Mac is someone else; damaged settings end quickly", () => {
+  const fake = new Fake({ settings: false }), path = join(fake.folder, "Library/Preferences/group.net.whatsapp.WhatsApp.shared.plist");
+  writeFileSync(path, Buffer.from(TWO_ACCOUNTS, "base64"));
+  fake.post("a", 1, 0);
+  fake.post("b", 3, 1);
+  assert.deepEqual(fake.read().dataset.messages.map((m) => m.author), ["15550100001", "me"]);
+  // A dictionary of 100 billion entries, in 50 bytes.
+  for (const width of [0, 1]) {
+    const bytes = Buffer.alloc(50);
+    bytes.write("bplist00");
+    bytes.set([0xdf, 0x13], 8);
+    bytes.writeBigUInt64BE(100_000_000_000n, 10);
+    bytes[17 + 1] = 8;
+    bytes.set([1, width], 24);
+    bytes.writeBigUInt64BE(1n, 26);
+    bytes.writeBigUInt64BE(18n, 42);
+    assert.throws(() => new PropertyList(bytes).string("x"), RangeError);
+  }
+});
+
+test("people whose number WhatsApp does not know stay apart", () => {
+  const fake = new Fake(), db = new DatabaseSync(join(fake.folder, "LID.sqlite"));
+  db.exec(`DELETE FROM ZWAZACCOUNT; INSERT INTO ZWAZACCOUNT VALUES ('${ARI}', 0), ('${BO}', 0)`);
+  db.close();
+  fake.post("a", 1, 0);
+  fake.post("b", 2, 1);
+  // Ari's number is still known from the address book.
+  assert.deepEqual(fake.read().dataset.messages.map((m) => m.author), ["15550100001", BO]);
+});
+
+test("your account is found when it is stored as bare digits, and notices are used when settings make no sense", () => {
+  const path = "Library/Preferences/group.net.whatsapp.WhatsApp.shared.plist";
+  const bare = new Fake({ settings: false });
+  writeFileSync(join(bare.folder, path), Buffer.from(BARE_ACCOUNT, "base64"));
+  bare.post("a", 3, 0);
+  assert.equal(bare.read().dataset.messages[0]!.author, "me");
+  const odd = new Fake({ settings: false });
+  writeFileSync(join(odd.folder, path), Buffer.from(BARE_ACCOUNT, "base64").toString("latin1").replace("15550100003", "not-a-phone"), "latin1");
+  odd.post("notice", 0, 0, { ZISFROMME: 0, ZMESSAGETYPE: 10, ZTOJID: BO });
+  odd.post("a", 2, 1);
+  assert.equal(odd.read().dataset.messages[0]!.author, "me");
+});
+
+test("a copy left by a stopped program is deleted; one still in use is not", () => {
+  const gone = spawnSync(process.execPath, ["-e", ""]).pid;
+  mkdirSync(join(copies, `chatcadence-copy-${gone}-a`));
+  mkdirSync(join(copies, `chatcadence-copy-${process.pid}-b`));
+  mkdirSync(join(copies, "chatcadence-copy-notes"));
+  new Fake().read();
+  assert.deepEqual(readdirSync(copies).sort(), [`chatcadence-copy-${process.pid}-b`, "chatcadence-copy-notes"].sort());
+  for (const name of readdirSync(copies)) rmSync(join(copies, name), { recursive: true });
 });
 
 test("your account is found from notices when the settings are missing, and otherwise reported", () => {
@@ -178,6 +266,11 @@ test("your account is found from notices when the settings are missing, and othe
 });
 
 test("names come from the address book, then from the person, and never look like numbers", () => {
+  const bare = new Fake(), db = new DatabaseSync(join(bare.folder, "ContactsV2.sqlite"));
+  db.exec("UPDATE ZWAADDRESSBOOKCONTACT SET ZLID = '900000000001', ZWHATSAPPID = '15550100001'");
+  db.close();
+  bare.db.exec("ALTER TABLE ZWAPROFILEPUSHNAME RENAME COLUMN ZJID TO ZOTHER");
+  assert.deepEqual([...bare.read().names], [["15550100001", { first: "Sam", last: "One" }]]);
   const { names } = new Fake().read();
   assert.deepEqual([...names], [["15550100001", { first: "Sam", last: "One" }], [BO, { first: "Sam", last: "Two" }]]);
 });
@@ -203,8 +296,7 @@ test("the command counts correctly, leaks nothing, leaves no copy and changes no
   fake.post("odd", 1, 502, { ZMESSAGETYPE: 66 });
   const files = ["ChatStorage.sqlite", "ChatStorage.sqlite-wal", "ChatStorage.sqlite-shm", "LID.sqlite", "ContactsV2.sqlite"];
   const state = () => files.map((name) => readFileSync(join(fake.folder, name)).toString("base64"));
-  const copies = () => readdirSync(tmpdir()).filter((name) => /^chatcadence-(?!test-)/.test(name)).length;
-  const before = state(), left = copies(), all: string[] = [];
+  const before = state(), all: string[] = [];
   const cli = (...args: string[]) => {
     const text: string[] = [];
     const code = run([...args, "--whatsapp", "--db", fake.folder, "--timezone", "UTC"], { out: (t) => text.push(t), err: (t) => text.push(t) });
@@ -222,11 +314,24 @@ test("the command counts correctly, leaks nothing, leaves no copy and changes no
   assert.match(plain.text, /may be too low/);
   assert.match(cli(...report, "--include-inferred").text, /2 messages, 3 reactions/);
   assert.equal(JSON.parse(cli(...report, "--json").text).totals.reactions, 2);
+  const folder = join(fake.folder, "contacts");
+  mkdirSync(folder);
+  const contacts = new DatabaseSync(join(folder, "AddressBook-v22.abcddb"));
+  contacts.exec(`CREATE TABLE ZABCDRECORD (Z_PK INTEGER PRIMARY KEY, ZFIRSTNAME, ZLASTNAME);
+    CREATE TABLE ZABCDPHONENUMBER (ZOWNER INTEGER, ZFULLNUMBER);
+    INSERT INTO ZABCDRECORD VALUES (1, 'cy@example.invalid', NULL); INSERT INTO ZABCDPHONENUMBER VALUES (1, '+1 555 010 0003');`);
+  contacts.close();
+  const named = cli(...report, "--contacts", "--contacts-folder", folder);
+  assert.equal(named.code, 0, named.text);
+  assert.match(named.text, /^Sam O\. .*\n(.*\n)*Sam T\. /m);
   const page = join(fake.folder, "page.html");
   assert.match(cli(...report, "--html", page).text, /tick "Include inferred reactions"/);
   all.push(readFileSync(page, "utf8"));
-  assert.doesNotMatch(all.join("\n"), /SECRET|5550100|90000000000|REACTIONID|\u001b/);
+  assert.doesNotMatch(all.join("\n"), /SECRET|5550100|example\.invalid|90000000000|REACTIONID|\u001b/);
   assert.deepEqual(state(), before);
-  assert.equal(copies(), left);
+  assert.deepEqual(readdirSync(copies), []);
+  fake.db.exec("UPDATE ZWAMESSAGEINFO SET Z_PK = 9223372036854775807 WHERE Z_PK = 1; UPDATE ZWAMESSAGE SET ZISFROMME = 9223372036854775807 WHERE Z_PK = 1");
+  const failed = cli(...report);
+  assert.deepEqual([failed.code, failed.text], [1, "The WhatsApp database holds something this version cannot read."]);
   fake.db.close();
 });

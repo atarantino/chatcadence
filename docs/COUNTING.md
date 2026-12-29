@@ -96,7 +96,8 @@ WhatsApp's database is copied to a private folder, opened, and the copy deleted 
 - WhatsApp documents none of this. It is based on open-source readers that worked it out from real databases: see [CREDITS](../CREDITS.md).
 - WhatsApp for Mac does not always keep your own reactions, so yours may be too low. Every report says so in the terminal.
 - WhatsApp refers to people by phone number or by a hidden id. They are joined into one person when WhatsApp knows both. If it does not, someone can appear twice.
-- With `--contacts`, names come from this Mac's Contacts, then WhatsApp's address book, then the name each person chose in WhatsApp.
+- If the Mac was linked to another WhatsApp account before, that account counts as another person.
+- With `--contacts`, names come from this Mac's Contacts, then WhatsApp's address book, then the name each person chose in WhatsApp. Names that contain an @ or 5 digits or more are left out, because they could be an email or a phone number.
 - People who have left are listed if they posted or reacted.
 - Messages you sent that failed are counted, because it is not known how WhatsApp marks them.
 - Reactions are read as they stand now. With `--as-of`, one that was changed later is missing.

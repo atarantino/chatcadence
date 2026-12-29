@@ -14,6 +14,7 @@ export class PropertyList {
     const end = bytes.length;
     this.offsetSize = bytes[end - 26]!;
     this.refSize = bytes[end - 25]!;
+    for (const size of [this.offsetSize, this.refSize]) if (size < 1 || size > 8) throw new RangeError("Unexpected width.");
     this.top = this.uint(end - 16, 8);
     this.table = this.uint(end - 8, 8);
   }
@@ -52,15 +53,16 @@ export class PropertyList {
 
   private text(ref: number): string {
     const { start, size } = this.collection(ref, 0x5);
-    return String.fromCharCode(...this.bytes.subarray(start, start + size));
+    return new TextDecoder("latin1").decode(this.bytes.subarray(start, start + size));
   }
 
   private collection(ref: number, kind: number): { start: number; size: number } {
     const at = this.at(ref), marker = this.byte(at), low = marker & 15;
     if (marker >> 4 !== kind) throw new RangeError("Unexpected type.");
-    if (low < 15) return { start: at + 1, size: low };
-    const width = 1 << (this.byte(at + 1) & 15);
-    return { start: at + 2 + width, size: this.uint(at + 2, width) };
+    const width = low < 15 ? 0 : 1 << (this.byte(at + 1) & 15);
+    const start = low < 15 ? at + 1 : at + 2 + width, size = low < 15 ? low : this.uint(at + 2, width);
+    if (size > this.bytes.length - start) throw new RangeError("The property list is cut short.");
+    return { start, size };
   }
 
   private at = (ref: number): number => this.uint(this.table + ref * this.offsetSize, this.offsetSize);

@@ -5,7 +5,7 @@ import { parseArgs } from "node:util";
 import { analyze, formatDay, labels, localDay, parseDay, PARTS, scoreRecap, usualWeights, WEIGHTS, type Dataset, type Recap, type Weights } from "../engine/index.ts";
 import { contactNames, CONTACTS_FOLDER } from "../readers/contacts.ts";
 import { MESSAGES_DB, MessagesDatabase } from "../readers/imessage.ts";
-import { ME, ReaderError, type GroupChat } from "../readers/reader.ts";
+import { identifying, ME, ReaderError, type GroupChat } from "../readers/reader.ts";
 import { WHATSAPP_FOLDER, WhatsAppDatabase } from "../readers/whatsapp-mac.ts";
 import { caveats, count, longDay, number, period, weightsNote } from "../web/copy.ts";
 import { fillPage, pack } from "../web/package.ts";
@@ -52,6 +52,22 @@ interface Source {
   close(): void;
 }
 
+/** Database errors can quote the value they stopped at, so they are replaced with one that does not. */
+function guarded(source: Source): Source {
+  const safely = <T>(work: () => T): T => {
+    try {
+      return work();
+    } catch (error) {
+      if (error instanceof ReaderError || error instanceof UsageError) throw error;
+      throw new ReaderError("unfamiliar", `The ${source.app} database holds something this version cannot read.`);
+    }
+  };
+  return {
+    ...source, groups: () => safely(() => source.groups()), names: (people) => safely(() => source.names(people)),
+    read: (chats, before) => safely(() => source.read(chats, before)),
+  };
+}
+
 function openMessages(path: string = MESSAGES_DB): Source {
   const db = new MessagesDatabase(path);
   return {
@@ -94,7 +110,7 @@ export function run(args: string[], { out, err }: Output): number {
     if (positionals.length > 1 || !["doctor", "chats", "report"].includes(command)) {
       throw new UsageError(`Unknown command: ${positionals.join(" ")}`);
     }
-    const db = values.whatsapp ? openWhatsApp(values.db) : openMessages(values.db);
+    const db = guarded(values.whatsapp ? openWhatsApp(values.db) : openMessages(values.db));
     try {
       const timeZone = values.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
       const day = (at: number) => formatDay(localDay(at, timeZone));
@@ -143,6 +159,8 @@ export function run(args: string[], { out, err }: Output): number {
       const { dataset, skipped, notes } = db.read([...new Set(ids)], asOf);
       if (values.contacts) {
         const known = lookUp(dataset.people.map((p) => p.id), values["contacts-folder"] ?? CONTACTS_FOLDER);
+        // A contact can be saved under a phone number or an email.
+        for (const [id, name] of known) if (identifying(name)) known.delete(id);
         fillGaps(known, db.names(dataset.people.map((p) => p.id).filter((id) => id !== ME && !known.has(id))));
         for (const p of dataset.people) p.name = known.get(p.id) ?? p.name;
       }

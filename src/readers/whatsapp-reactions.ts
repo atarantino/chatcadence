@@ -9,40 +9,38 @@
  * There is one entry per person. Taking a reaction back leaves the entry without an emoji.
  */
 export interface StoredReaction {
+  /** An unreadable address is "", so that it is never mistaken for a missing one. */
   by: "owner" | "nobody" | { address: string };
-  /** Milliseconds since the Unix epoch. */
-  at: number;
+  /** Milliseconds since the Unix epoch, or null without a sensible time. */
+  at: number | null;
   removed: boolean;
 }
 
-/** Anything damaged or without a sensible time is counted in `unreadable`, never guessed. */
-export function storedReactions(record: unknown, before: number): { entries: StoredReaction[]; unreadable: number } {
+/** Every entry, however odd, because one without a sender only points to you if it is alone. `damaged` counts the rest. */
+export function storedReactions(record: unknown): { entries: StoredReaction[]; damaged: number } {
   const entries: StoredReaction[] = [];
-  let unreadable = 0;
-  if (!(record instanceof Uint8Array)) return { entries, unreadable };
+  let damaged = 0;
+  if (!(record instanceof Uint8Array)) return { entries, damaged };
   const top = fields(record);
-  if (!top) return { entries, unreadable: 1 };
+  if (!top) return { entries, damaged: 1 };
   for (const block of top) {
     if (block.number !== 7) continue;
     const inside = block.bytes && fields(block.bytes);
-    if (!inside) { unreadable++; continue; }
+    if (!inside) { damaged++; continue; }
     for (const { number, bytes } of inside) {
       if (number !== 1 && number !== 2) continue;
       const entry = bytes && fields(bytes);
-      if (!entry) { unreadable++; continue; }
+      if (!entry) { damaged++; continue; }
       const mine = number === 2, get = (wanted: number) => entry.find((field) => field.number === wanted);
-      const at = get(mine ? 3 : 4)?.value ?? 0, removed = !get(mine ? 2 : 3)?.bytes?.length;
-      // A sent reaction can be ahead of `before` only when an earlier moment was asked for.
-      if (at >= before && at < Date.now() + 86_400_000) continue;
-      if (at < OLDEST || at >= before) {
-        if (!removed) unreadable++;
-        continue;
-      }
-      const who = mine ? undefined : get(2)?.bytes;
-      entries.push({ at, removed, by: mine ? "owner" : who?.length ? { address: new TextDecoder().decode(who) } : "nobody" });
+      const time = get(mine ? 3 : 4)?.value ?? 0, who = get(2);
+      entries.push({
+        at: time >= OLDEST && time < Date.now() + 86_400_000 ? time : null,
+        removed: !get(mine ? 2 : 3)?.bytes?.length,
+        by: mine ? "owner" : !who || who.bytes?.length === 0 ? "nobody" : { address: new TextDecoder().decode(who.bytes) },
+      });
     }
   }
-  return { entries, unreadable };
+  return { entries, damaged };
 }
 
 /** WhatsApp began in 2009. */
@@ -66,7 +64,7 @@ function fields(data: Uint8Array): Field[] | null {
   };
   while (i < data.length) {
     const key = varint(), number = Math.floor(key / 8), type = key % 8;
-    if (!(number > 0)) return null;
+    if (!(number > 0 && number < 2 ** 29)) return null;
     if (type === 0) {
       const value = varint();
       if (Number.isNaN(value)) return null;

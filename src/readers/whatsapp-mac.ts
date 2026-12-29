@@ -1,11 +1,11 @@
-import { chmodSync, closeSync, constants, copyFileSync, existsSync, mkdtempSync, openSync, readFileSync, rmSync, statSync } from "node:fs";
+import { chmodSync, closeSync, constants, copyFileSync, existsSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type { Dataset, Message, Reaction } from "../engine/index.ts";
 import { PropertyList } from "./plist.ts";
-import { ME, ReaderError, type GroupChat } from "./reader.ts";
-import { storedReactions } from "./whatsapp-reactions.ts";
+import { identifying, ME, ReaderError, type GroupChat } from "./reader.ts";
+import { storedReactions, type StoredReaction } from "./whatsapp-reactions.ts";
 
 export const WHATSAPP_FOLDER = join(homedir(), "Library/Group Containers/group.net.whatsapp.WhatsApp.shared");
 
@@ -30,6 +30,8 @@ const REQUIRED = {
 };
 /** Dates are seconds since 2001. WhatsApp stores the years 1 and 4001 for "no date". */
 const DATED = "m.ZMESSAGEDATE > 0 AND m.ZMESSAGEDATE < 4000000000";
+/** Whether a row has text or an attachment. The text itself stays in SQLite. */
+const CONTENT = "(length(coalesce(m.ZTEXT, '')) > 0 OR m.ZMEDIAITEM IS NOT NULL)";
 const time = "CAST(round((m.ZMESSAGEDATE + 978307200) * 1000) AS INTEGER)";
 
 export class WhatsAppDatabase {
@@ -57,10 +59,9 @@ export class WhatsAppDatabase {
       } finally {
         pairs?.close();
       }
-      for (const address of this.ownAddresses(folder)) {
-        const id = this.person(address);
-        if (id) this.own.add(id);
-      }
+      // Resolved before any is added, because from then on they all read as you.
+      const own = this.settingsAccount(folder);
+      for (const id of own.length ? own : this.noticesAccount()) this.own.add(id);
     } catch (error) {
       this.close();
       if (error instanceof ReaderError) throw error;
@@ -82,7 +83,7 @@ export class WhatsAppDatabase {
   groups(): GroupChat[] {
     return this.chats.prepare(`
       SELECT s.Z_PK AS id, trim(coalesce(s.ZPARTNERNAME, '')) AS name,
-             sum(m.ZMESSAGETYPE IN (${MESSAGE.join()})) AS messages, min(${time}) AS firstAt, max(${time}) AS lastAt
+             sum(m.ZMESSAGETYPE IN (${MESSAGE.join()}) AND (m.ZMESSAGETYPE <> 0 OR ${CONTENT})) AS messages, min(${time}) AS firstAt, max(${time}) AS lastAt
       FROM ZWACHATSESSION s JOIN ZWAMESSAGE m ON m.ZCHATSESSION = s.Z_PK
       WHERE s.ZCONTACTJID LIKE '%@g.us' AND ${DATED} GROUP BY s.Z_PK ORDER BY lastAt DESC, id DESC`).all()
       .map((row) => ({
@@ -91,21 +92,22 @@ export class WhatsAppDatabase {
       }));
   }
 
-  /** Reads one group. Whether a message has text is tested inside SQLite, and the text is never returned. */
+  /** Reads one group. */
   read(chat: number, before: number = Date.now()): { dataset: Dataset; skipped: Skipped; unfamiliarKinds: number[] } {
     const sort = columns(this.chats, "ZWAMESSAGE").has("ZSORT") ? "m.ZSORT, " : "";
     const rows = this.chats.prepare(`
       SELECT ${time} AS at, m.ZMESSAGETYPE AS type, m.ZISFROMME AS mine, m.ZSTANZAID AS stanza,
              g.ZMEMBERJID AS member, m.ZFROMJID AS sender, i.ZRECEIPTINFO AS receipt,
-             (length(coalesce(m.ZTEXT, '')) > 0 OR m.ZMEDIAITEM IS NOT NULL) AS content
+             ${CONTENT} AS content
       FROM ZWAMESSAGE m LEFT JOIN ZWAGROUPMEMBER g ON g.Z_PK = m.ZGROUPMEMBER
       LEFT JOIN ZWAMESSAGEINFO i ON i.Z_PK = m.ZMESSAGEINFO
       WHERE m.ZCHATSESSION = ? AND ${DATED} AND ${time} < ? ORDER BY at, ${sort}m.Z_PK`).all(chat, before);
 
     const skipped: Skipped = { system: 0, calls: 0, deleted: 0, empty: 0, unfamiliar: 0, unreadableReactions: 0 };
     const messages: Message[] = [], reactions: Reaction[] = [], ids = new Map<string, string>(), kinds = new Set<number>();
+    const stored = new Map<string, StoredReaction[]>();
     for (const [i, row] of rows.entries()) {
-      const type = Number(row["type"]), at = Number(row["at"]);
+      const type = typeof row["type"] === "number" ? row["type"] : -1, at = Number(row["at"]);
       if (SYSTEM.includes(type)) { skipped.system++; continue; }
       if (type === CALL) { skipped.calls++; continue; }
       if (type === DELETED) { skipped.deleted++; continue; }
@@ -115,13 +117,18 @@ export class WhatsAppDatabase {
       const author = row["mine"] ? ME : this.person(row["member"]) ?? this.person(row["sender"]);
       // Numbered in WhatsApp's own order, which settles messages sent in the same second.
       const key = row["stanza"] ? JSON.stringify([row["stanza"], author]) : `row ${i}`;
-      const id = ids.get(key) ?? `m${String(i).padStart(9, "0")}`, copy = ids.has(key);
+      const id = ids.get(key) ?? `m${String(i).padStart(9, "0")}`;
       ids.set(key, id);
       messages.push({ id, author, at });
-      if (copy) continue; // The same message stored twice carries the same reactions.
-      const found = storedReactions(row["receipt"], before);
-      skipped.unreadableReactions += found.unreadable;
-      reactions.push(...this.settle(id, found.entries));
+      const { entries, damaged } = storedReactions(row["receipt"]);
+      skipped.unreadableReactions += damaged;
+      // A message can be stored twice, each with some of its reactions.
+      stored.set(id, [...(stored.get(id) ?? []), ...entries]);
+    }
+    for (const [id, entries] of stored) {
+      const { found, undated } = this.settle(id, entries, before);
+      skipped.unreadableReactions += undated;
+      reactions.push(...found);
     }
 
     const roster = this.roster(chat);
@@ -138,12 +145,14 @@ export class WhatsAppDatabase {
     const fields = this.book ? columns(this.book, "ZWAADDRESSBOOKCONTACT") : new Set<string>();
     const saved = ["ZLID", "ZWHATSAPPID", "ZFULLNAME"].every((column) => fields.has(column))
       ? this.book!.prepare("SELECT ZFULLNAME AS name FROM ZWAADDRESSBOOKCONTACT WHERE ZFULLNAME <> '' AND (ZWHATSAPPID = ?1 OR ZLID = ?1)") : null;
-    const chosen = columns(this.chats, "ZWAPROFILEPUSHNAME").has("ZPUSHNAME")
-      ? this.chats.prepare("SELECT ZPUSHNAME AS name FROM ZWAPROFILEPUSHNAME WHERE ZPUSHNAME <> '' AND ZJID = ?1 ORDER BY Z_PK DESC") : null;
+    const profiles = columns(this.chats, "ZWAPROFILEPUSHNAME");
+    const chosen = profiles.has("ZPUSHNAME") && profiles.has("ZJID")
+      ? this.chats.prepare("SELECT ZPUSHNAME AS name FROM ZWAPROFILEPUSHNAME WHERE ZPUSHNAME <> '' AND ZJID = ?1 ORDER BY rowid DESC") : null;
     const result = new Map<string, { first: string; last: string }>();
     for (const id of people) {
       const addresses = id.endsWith("@lid") ? [id]
         : [`${id}@s.whatsapp.net`, ...[...this.phones].filter(([, phone]) => phone === id).map(([hidden]) => hidden)];
+      addresses.push(...addresses.map((address) => address.split("@")[0]!)); // Some are stored without the ending.
       const name = [saved, chosen].flatMap((source) => addresses.flatMap((address) => source?.all(address) ?? []))
         .map((row) => properName(String(row["name"]))).find((found) => found !== null);
       if (name) result.set(id, name);
@@ -158,11 +167,15 @@ export class WhatsAppDatabase {
   }
 
   /** Each person's latest reaction to one message, leaving out the ones they took back. */
-  private settle(target: string, entries: ReturnType<typeof storedReactions>["entries"]): Reaction[] {
+  private settle(target: string, all: StoredReaction[], before: number): { found: Reaction[]; undated: number } {
+    const entries = [...new Map(all.map((entry) => [JSON.stringify(entry), entry])).values()];
     const latest = new Map<string, { reaction: Reaction; removed: boolean }>(), unknown: Reaction[] = [];
     // Your own reactions are often stored with no name at all. That only points to you if there is exactly one.
+    let undated = 0;
     const nameless = entries.filter((entry) => entry.by === "nobody").length;
     for (const { by, at, removed } of entries) {
+      if (at === null && !removed) undated++;
+      if (at === null || at >= before) continue;
       const person = by === "owner" ? ME : by === "nobody" ? (nameless === 1 ? ME : null) : this.person(by.address);
       const reaction: Reaction = { target, by: person, at, attribution: by === "nobody" && person ? "inferred" : "explicit" };
       if (person === null) {
@@ -175,7 +188,7 @@ export class WhatsAppDatabase {
         ? at >= earlier.reaction.at : reaction.attribution === "explicit");
       if (better) latest.set(person, { reaction, removed });
     }
-    return [...[...latest.values()].filter((each) => !each.removed).map((each) => each.reaction), ...unknown];
+    return { found: [...[...latest.values()].filter((each) => !each.removed).map((each) => each.reaction), ...unknown], undated };
   }
 
   /** One id per person: the phone number when WhatsApp knows it, or else their hidden account id. */
@@ -190,29 +203,37 @@ export class WhatsAppDatabase {
     if (!db || ![hidden, phone].every((column) => columns(db, table).has(column))) return;
     for (const row of db.prepare(`SELECT ${hidden} AS hidden, ${phone} AS phone FROM ${table}`).all()) {
       const lid = /^(\d+)(?::\d+)?(?:@lid)?$/.exec(String(row["hidden"] ?? ""))?.[1];
-      const number = /^\+?(\d+)(?::\d+)?(?:@s\.whatsapp\.net|@c\.us)?$/.exec(String(row["phone"] ?? ""))?.[1];
+      // WhatsApp can store 0 for a number it does not know, which must not make those people one person.
+      const number = /^\+?([1-9]\d{6,})(?::\d+)?(?:@s\.whatsapp\.net|@c\.us)?$/.exec(String(row["phone"] ?? ""))?.[1];
       if (lid && number) this.phones.set(`${lid}@lid`, number);
     }
   }
 
   /** No table says which member is you. WhatsApp's settings do, and so does whom its notices are addressed to. */
-  private ownAddresses(folder: string): unknown[] {
+  private settingsAccount(folder: string): string[] {
     try {
       const settings = new PropertyList(readFileSync(join(folder, "Library/Preferences/group.net.whatsapp.WhatsApp.shared.plist")));
-      const found = ["OwnJabberID", "LastOwnJabberID", "lid"].map((key) => settings.string(key)).filter((value) => value);
-      if (found.length) return found;
-    } catch { /* Missing or in another format: try the notices. */ }
+      // The last account is only you when there is no current one: it may have been someone else's.
+      const read = (key: string, server: string) => this.person(settings.string(key)?.replace(/^\+?(\d+)$/, `$1@${server}`));
+      return [read("OwnJabberID", "s.whatsapp.net") ?? read("LastOwnJabberID", "s.whatsapp.net"), read("lid", "lid")].filter((id) => id !== null);
+    } catch {
+      return []; // Missing or in another format.
+    }
+  }
+
+  private noticesAccount(): string[] {
     if (!columns(this.chats, "ZWAMESSAGE").has("ZTOJID")) return [];
     const rows = this.chats.prepare(`
-      SELECT ZTOJID AS id FROM ZWAMESSAGE WHERE ZISFROMME = 0 AND ZMESSAGETYPE IN (6, 10) AND ZTOJID LIKE '%@s.whatsapp.net'
+      SELECT ZTOJID AS id FROM ZWAMESSAGE WHERE ZISFROMME = 0 AND ZMESSAGETYPE IN (6, 10) AND (ZTOJID LIKE '%@s.whatsapp.net' OR ZTOJID LIKE '%@lid')
       GROUP BY ZTOJID ORDER BY count(*) DESC LIMIT 1`).all();
-    return rows.map((row) => row["id"]);
+    return rows.map((row) => this.person(row["id"])).filter((id) => id !== null);
   }
 }
 
 /**
  * Opens a copy, because even a read-only connection would write to the `-shm` file WhatsApp keeps beside its
- * database. The copy is deleted while it is open, so nothing is left behind even if this program is stopped.
+ * database. The copy is deleted while it is open, so it is gone even if this program is stopped later. Ctrl-C has to
+ * wait for the copying to finish. After a crash or a forced stop, the next run deletes what was left.
  */
 function openCopy(path: string): DatabaseSync {
   try {
@@ -222,8 +243,11 @@ function openCopy(path: string): DatabaseSync {
     if (code === "EPERM" || code === "EACCES") throw new ReaderError("denied", "macOS did not allow access to WhatsApp.");
     throw new ReaderError("missing", "No WhatsApp database was found. Install WhatsApp for Mac, link it to your phone and let it sync.");
   }
-  const folder = mkdtempSync(join(tmpdir(), "chatcadence-")); // Only this account can open it.
+  for (const signal of STOPS) process.on(signal, wait);
+  let folder = "";
   try {
+    clearAbandoned();
+    folder = mkdtempSync(join(tmpdir(), `${COPIES}${process.pid}-`)); // Only this account can open it.
     const copy = join(folder, "copy.sqlite");
     for (let attempt = 1; ; attempt++) {
       const before = state(path);
@@ -242,16 +266,39 @@ function openCopy(path: string): DatabaseSync {
       // Folds in the newest messages, which WhatsApp keeps in the separate `-wal` file.
       db.exec("PRAGMA journal_mode = DELETE; PRAGMA temp_store = MEMORY; PRAGMA query_only = ON");
       db.prepare("SELECT count(*) FROM sqlite_schema").get();
-    } catch {
+    } catch (error) {
       db.close();
+      const code = Number((error as { errcode?: number }).errcode) & 255;
+      if (code === DISK_ERROR || code === DISK_FULL) throw new ReaderError("busy", "WhatsApp's database could not be copied. Check that the disk has room, then try again.");
       throw new ReaderError("unfamiliar", "This file is not a readable WhatsApp database.");
     }
     return db;
   } catch (error) {
     if (error instanceof ReaderError) throw error;
-    throw new ReaderError("busy", `WhatsApp's database could not be copied (${(error as NodeJS.ErrnoException).code}). Try again in a moment.`);
+    const { code } = error as NodeJS.ErrnoException;
+    if (code === "EPERM" || code === "EACCES") throw new ReaderError("denied", "macOS did not allow access to WhatsApp.");
+    throw new ReaderError("busy", `WhatsApp's database could not be copied (${code}). Try again in a moment.`);
   } finally {
-    rmSync(folder, { recursive: true, force: true });
+    if (folder) rmSync(folder, { recursive: true, force: true });
+    for (const signal of STOPS) process.off(signal, wait);
+  }
+}
+
+/** SQLite result codes. */
+const DISK_ERROR = 10, DISK_FULL = 13;
+const COPIES = "chatcadence-copy-", STOPS = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
+const wait = () => {};
+
+/** Deletes copies whose program is no longer running. */
+function clearAbandoned(): void {
+  for (const name of readdirSync(tmpdir())) {
+    const owner = name.startsWith(COPIES) ? parseInt(name.slice(COPIES.length), 10) : NaN;
+    if (!(owner > 0)) continue;
+    try {
+      process.kill(owner, 0); // Signal 0 only asks whether it is running.
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ESRCH") rmSync(join(tmpdir(), name), { recursive: true, force: true });
+    }
   }
 }
 
@@ -269,7 +316,7 @@ function optional(path: string): DatabaseSync | null {
 function state(path: string): string {
   return [path, `${path}-wal`].map((each) => {
     const info = statSync(each, { bigint: true, throwIfNoEntry: false });
-    return info ? `${info.size} ${info.mtimeNs}` : "none";
+    return info ? `${info.ino} ${info.size} ${info.mtimeNs}` : "none";
   }).join();
 }
 
@@ -279,6 +326,6 @@ const columns = (db: DatabaseSync, table: string) =>
 /** First and last name, or null for anything that could be a phone number or an address. */
 function properName(text: string): { first: string; last: string } | null {
   const words = text.replace(/[\p{Cc}\p{Cf}]/gu, "").replace(/^[~\s]+/, "").trim().split(/\s+/);
-  if (!/\p{L}/u.test(words[0]!) || text.includes("@") || /\p{Nd}.*\p{Nd}.*\p{Nd}.*\p{Nd}/su.test(text)) return null;
+  if (!/\p{L}/u.test(words[0]!) || identifying(text)) return null;
   return { first: words[0]!, last: words.length > 1 ? words.at(-1)! : "" };
 }

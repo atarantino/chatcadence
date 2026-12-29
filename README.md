@@ -70,7 +70,7 @@ node src/cli/main.ts chats --whatsapp
 node src/cli/main.ts report --whatsapp --chat 5 --from 2026-09-08 --to 2026-11-30 --contacts --score --html report.html
 ```
 
-WhatsApp's files are never changed. They are read from a private copy, which is deleted as soon as it is open.
+WhatsApp's files are never changed. They are read from a private copy, which is deleted as soon as it is open. If the program is forced to stop at that moment, the next `--whatsapp` command deletes what was left.
 
 - **Only what synced to this Mac is counted.** The report says so when the history begins too late.
 - **Your own reactions may be too low.** WhatsApp for Mac does not always keep them. Some have no sender recorded: these are left out unless you add `--include-inferred`, or tick the box on the page.

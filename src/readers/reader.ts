@@ -21,3 +21,6 @@ export interface GroupChat {
   /** Other records with the same name and exactly the same members. */
   twins: number[];
 }
+
+/** Whether a name could be an email, an account id or a phone number: an @, or 5 digits or more. */
+export const identifying = (name: string) => name.includes("@") || (name.match(/\p{Nd}/gu)?.length ?? 0) >= 5;
