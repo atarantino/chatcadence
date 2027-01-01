@@ -12,11 +12,12 @@ import { fillPage, pack } from "../web/package.ts";
 
 const HELP = `ChatCadence: see who keeps the group chat alive.
 
+  chatcadence                        Answer a few questions and open a report
   chatcadence doctor                 Check that your chats can be read
   chatcadence chats                  List your group chats
   chatcadence report --chat <id>     Count one group chat
 
-These read iMessage. Add --whatsapp to any of them to read WhatsApp for Mac instead.
+The last three read iMessage. Add --whatsapp to any of them to read WhatsApp for Mac instead.
 
 Report options:
   --chat <id>[,<id>]     Chat number from "chats". Give two to join records of one group
@@ -53,7 +54,7 @@ interface Source {
 }
 
 /** Database errors can quote the value they stopped at, so they are replaced with one that does not. */
-function guarded(source: Source): Source {
+export function guarded(source: Source): Source {
   const safely = <T>(work: () => T): T => {
     try {
       return work();
@@ -68,7 +69,7 @@ function guarded(source: Source): Source {
   };
 }
 
-function openMessages(path: string = MESSAGES_DB): Source {
+export function openMessages(path: string = MESSAGES_DB): Source {
   const db = new MessagesDatabase(path);
   return {
     app: "Messages", groups: () => db.groups(), close: () => db.close(), names: () => new Map(),
@@ -76,7 +77,7 @@ function openMessages(path: string = MESSAGES_DB): Source {
   };
 }
 
-function openWhatsApp(folder: string = WHATSAPP_FOLDER): Source {
+export function openWhatsApp(folder: string = WHATSAPP_FOLDER): Source {
   const db = new WhatsAppDatabase(folder);
   return {
     app: "WhatsApp", groups: () => db.groups(), close: () => db.close(), names: (people) => db.names(people),
@@ -210,18 +211,23 @@ export function run(args: string[], { out, err }: Output): number {
       db.close();
     }
   } catch (error) {
-    if (error instanceof ReaderError) {
-      err(error.message);
-      if (error.problem === "denied") {
-        err("Open System Settings, then Privacy & Security, then Full Disk Access, and turn on the app you " +
-          "run this from, such as Terminal. Quit and reopen it, then try again. You can turn it off afterwards.");
-      }
-    } else if (error instanceof UsageError || error instanceof RangeError ||
-      String((error as NodeJS.ErrnoException).code).startsWith("ERR_PARSE_ARGS")) {
-      err(`${(error as Error).message}\nRun "chatcadence --help" for options.`);
-    } else throw error;
+    explain(error, err);
     return 1;
   }
+}
+
+/** Says what went wrong and what to do about it. `terminal` is the app this runs in, when known. */
+export function explain(error: unknown, err: Output["err"], terminal?: string): void {
+  if (error instanceof ReaderError) {
+    err(error.message);
+    if (error.problem === "denied") {
+      err(`Open System Settings, then Privacy & Security, then Full Disk Access, and turn on ${terminal ?? "the app you run this from, such as Terminal"}. ` +
+        "Quit and reopen it, then try again. You can turn it off afterwards.");
+    }
+  } else if (error instanceof UsageError || error instanceof RangeError ||
+    String((error as NodeJS.ErrnoException).code).startsWith("ERR_PARSE_ARGS")) {
+    err(`${(error as Error).message}\nAdd --help to see the options.`);
+  } else throw error;
 }
 
 function parseWeights(text: string): Weights {
@@ -233,7 +239,7 @@ function parseWeights(text: string): Weights {
 }
 
 /** First names from Contacts, and the Mac account's own first name for you. */
-function lookUp(ids: string[], folder: string): Map<string, string> {
+export function lookUp(ids: string[], folder: string): Map<string, string> {
   let own = "", found: Map<string, string>;
   try {
     own = execFileSync("/usr/bin/id", ["-F"], { encoding: "utf8" }).trim().split(/\s+/)[0]!;
@@ -261,11 +267,12 @@ interface Counted {
 }
 
 function template(): string {
-  try {
-    return readFileSync(new URL("../../dist/report.html", import.meta.url), "utf8");
-  } catch {
-    throw new UsageError('The report page has not been built yet. Run "npm run build" first.');
+  // Beside the built command, or in dist when run from the source.
+  for (const place of ["./report.html", "../../dist/report.html"]) {
+    const page = new URL(place, import.meta.url);
+    if (existsSync(page)) return readFileSync(page, "utf8");
   }
+  throw new UsageError('The report page has not been built yet. Run "npm run build" first.');
 }
 
 function asText({ recap, names, skipped, notes, weights }: Counted): string {
@@ -320,9 +327,9 @@ function asJson({ recap, names, skipped, notes, weights }: Counted): object {
 }
 
 /** Chat names come from other people, so strip anything that could control the terminal. */
-const clean = (text: string) => text.replace(/[\p{Cc}\p{Cf}]/gu, "").trim();
+export const clean = (text: string) => text.replace(/[\p{Cc}\p{Cf}]/gu, "").trim();
 
-function table(rows: string[][], leftAligned: number[]): string {
+export function table(rows: string[][], leftAligned: number[]): string {
   const widths = rows[0]!.map((_, i) => Math.max(...rows.map((row) => row[i]!.length)));
   return rows.map((row) => row.map((cell, i) =>
     leftAligned.includes(i) ? cell.padEnd(widths[i]!) : cell.padStart(widths[i]!)).join("  ").trimEnd()).join("\n");

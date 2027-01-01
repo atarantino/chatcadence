@@ -88,7 +88,7 @@ export class MessagesDatabase {
       const id = Number(row["id"]), others = [...new Set(members.get(id))].sort();
       return {
         id, name: String(row["name"]), members: others.length + 1, messages: Number(row["messages"]),
-        firstAt: Number(row["firstAt"]), lastAt: Number(row["lastAt"]), key: JSON.stringify([row["name"], others]),
+        firstAt: Number(row["firstAt"]), lastAt: Number(row["lastAt"]), others, key: JSON.stringify([row["name"], others]),
         group: Number(row["style"]) === GROUP || others.length > 1,
       };
     }).filter((chat) => chat.group);

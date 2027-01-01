@@ -4,7 +4,7 @@ See who keeps the group chat alive.
 
 ChatCadence counts the activity in a group chat: who posts, who starts conversations, who shows up every week and who hands out the reactions. It makes a report you can explore and an image you can share. It works with **iMessage** and **WhatsApp** on a Mac, and with **WhatsApp exports** on any computer or phone.
 
-**[Try it with a WhatsApp chat](https://atarantino.github.io/chatcadence/)** or **[see the demo](https://atarantino.github.io/chatcadence/demo.html)**. There is nothing to install.
+**[Try it with a WhatsApp chat](https://atarantino.github.io/chatcadence/)** or **[see the demo](https://atarantino.github.io/chatcadence/demo.html)**. There is nothing to install. For iMessage, or WhatsApp with reactions, [use a Mac](#on-a-mac).
 
 It runs on your computer. Your messages never leave it, and message text never appears in a report.
 
@@ -14,67 +14,65 @@ It runs on your computer. Your messages never leave it, and message text never a
 
 *Everyone shown here is made up.*
 
-## Set up
-
-Reports from the apps on your Mac need this, and so does running your own copy of the WhatsApp page. First install [Node.js](https://nodejs.org) 24 or newer.
-
-```sh
-git clone https://github.com/atarantino/chatcadence.git
-cd chatcadence
-npm install
-npm run build
-```
-
-To look around first, open `dist/demo.html` in a browser. It shows a made-up fantasy football league.
-
-![The report page, with totals, highlights and the share image](docs/images/page.png)
-
 ## WhatsApp exports
 
 1. On your phone, open the group and tap its name. Choose **Export chat**, then **Without media**. On Android it is in the menu, under **More**.
 2. Send the file to your computer, or save it on your phone.
 3. Open the [WhatsApp page](https://atarantino.github.io/chatcadence/) and choose the file.
 
-The page reads the file in your browser and is blocked from using the network, so the chat is not uploaded. GitHub hosts the page and can see that you visited it. To use your own copy instead, open `dist/whatsapp.html`.
+The page reads the file in your browser and is blocked from using the network, so the chat is not uploaded. GitHub hosts the page and can see that you visited it. To use your own copy instead, [build it](#development) and open `dist/whatsapp.html`.
 
 WhatsApp exports do not include reactions, or people who never posted. On a Mac, [reading the app](#reactions) gets both. Joins and other notices are recognised in English only.
 
-## iMessage
+## On a Mac
 
-This needs a Mac. macOS protects your messages, so first turn on Full Disk Access for the app you run this from, such as Terminal: **System Settings > Privacy & Security > Full Disk Access**. Quit and reopen the app. You can turn it off again when you are done.
+This reads iMessage, or WhatsApp for Mac with its reactions. It needs a few steps in Terminal:
 
-```sh
-node src/cli/main.ts chats
-node src/cli/main.ts report --chat 12 --from 2026-09-08 --to 2026-11-30 --contacts --score --html report.html
-open report.html
-```
+1. Install [Node.js](https://nodejs.org) 24 or newer.
+2. Turn on Full Disk Access for Terminal, or the app you use instead: **System Settings > Privacy & Security > Full Disk Access**. macOS protects your messages, so this is the only way to read them. It lets anything you run in that app read most of your files, so turn it off again when you are done.
+3. Quit and reopen Terminal, paste this, and press Return:
 
-The first command lists your group chats and their numbers. The second makes a report for chat 12. Your messages are opened read-only.
+   ```sh
+   npx github:atarantino/chatcadence
+   ```
 
-| Option | What it does |
-|---|---|
-| `--contacts` | Looks up first names in your Mac's Contacts |
-| `--name 3=Sam` | Names someone yourself |
-| `--score` | Adds the score, and opens the report on the standings image |
-| `--weights 35,30,20,10,5` | Changes what the score rewards |
-| `--week-start tue` | Starts weeks on another day |
+The first time, npm asks to install it: type `y`. If macOS offers to install the command line developer tools, accept, then run it again.
 
-Run `node src/cli/main.ts --help` for the rest.
+It asks which app, group and dates you want, then opens the report in your browser. Your chats are opened read-only. The report is saved in Downloads, and it is private: make the image on the page and share that.
 
-## WhatsApp for Mac
+![The report page, with totals, highlights and the share image](docs/images/page.png)
 
-This includes reactions and silent members. Install [WhatsApp for Mac](https://www.whatsapp.com/download), link it to your phone and let it sync. Give access as for iMessage above, then add `--whatsapp` to the same commands:
+### WhatsApp for Mac
 
-```sh
-node src/cli/main.ts chats --whatsapp
-node src/cli/main.ts report --whatsapp --chat 5 --from 2026-09-08 --to 2026-11-30 --contacts --score --html report.html
-```
+This includes reactions and silent members. Before you start, install [WhatsApp for Mac](https://www.whatsapp.com/download), link it to your phone and let it sync.
 
 WhatsApp's files are never changed. They are read from a private copy, which is deleted as soon as it is open. If the program is forced to stop at that moment, the next `--whatsapp` command deletes what was left.
 
 - **Only what synced to this Mac is counted.** Open WhatsApp first and let it catch up. The report says when its newest message was sent, and when the history begins too late.
 - **Your own reactions may be too low.** WhatsApp for Mac does not always keep them. Some have no sender recorded: these are left out unless you add `--include-inferred`, or tick the box on the page.
 - **A WhatsApp update can break this.** If it does, please open an issue.
+
+### Without the questions
+
+Each choice is also an option, so you can repeat a report. It prints the command to use next time.
+
+```sh
+npx github:atarantino/chatcadence chats
+npx github:atarantino/chatcadence report --chat 12 --from 2026-09-08 --to 2026-11-30 --contacts --score --html report.html
+```
+
+The first command lists your group chats and their numbers. The second makes a report for chat 12.
+
+| Option | What it does |
+|---|---|
+| `--whatsapp` | Reads WhatsApp for Mac instead of iMessage. Add it to both commands |
+| `--contacts` | Looks up first names in your Mac's Contacts |
+| `--name 3=Sam` | Names someone yourself |
+| `--score` | Adds the score, and opens the report on the standings image |
+| `--weights 35,30,20,10,5` | Changes what the score rewards |
+| `--week-start tue` | Starts weeks on another day |
+
+Add `--help` for the rest.
 
 ## Reactions
 
@@ -88,9 +86,9 @@ There is no way to get WhatsApp reactions on a phone alone. To count them:
 
 1. On a Mac, install [WhatsApp for Mac](https://www.whatsapp.com/download) and link it to your phone.
 2. Open it and wait until the newest messages from your phone show up.
-3. Follow [Set up](#set-up), then make a report with `--whatsapp`, as shown [above](#whatsapp-for-mac).
+3. Follow the steps [above](#on-a-mac), and choose WhatsApp for Mac when asked.
 
-Your own reactions often have no sender recorded. Add `--include-inferred` to count them, or tick **Include inferred reactions** on the report page. Removed reactions are never counted, and reactions to your own messages do not count for anyone.
+Your own reactions often have no sender recorded. Tick **Include inferred reactions** on the report page to count them, or add `--include-inferred`. Removed reactions are never counted, and reactions to your own messages do not count for anyone.
 
 ## The score
 
@@ -138,7 +136,11 @@ You can change the weights, and changed weights always show beside the scores. I
 ## Development
 
 ```sh
-npm run check   # types, build and tests
+git clone https://github.com/atarantino/chatcadence.git
+cd chatcadence
+npm install              # also builds dist/
+node src/cli/main.ts     # runs the command from the source
+npm run check            # types, build and tests
 ```
 
 There are no runtime dependencies. Tests and examples use made-up chats only. Please never add real chat data to an issue or pull request. Report security and privacy problems [privately](SECURITY.md).

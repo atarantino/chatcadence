@@ -1,9 +1,10 @@
 import { createHash } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { chmod, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 
-/** Builds self-contained pages whose own policy blocks every network request. */
-const root = new URL("..", import.meta.url).pathname;
+/** Builds the command, and self-contained pages whose own policy blocks every network request. */
+const root = fileURLToPath(new URL("..", import.meta.url));
 const bundle = async (entry: string) => {
   const result = await build({
     entryPoints: [root + entry], bundle: true, minify: true, write: false,
@@ -30,6 +31,18 @@ async function page(name: string, title: string, intro: string, { dataBlock = ""
   console.log(`dist/${name}.html ${(html.length / 1024).toFixed(0)} KB`);
 }
 
+/** Installed packages must be JavaScript. Two files, so the first can run on an old Node.js and say so. */
+async function command(): Promise<void> {
+  await rm(`${root}dist/cli`, { recursive: true, force: true });
+  await build({
+    entryPoints: [`${root}src/cli/main.ts`], outdir: `${root}dist/cli`, bundle: true, splitting: true, chunkNames: "[name]",
+    platform: "node", format: "esm", target: "node18", charset: "utf8",
+  });
+  await writeFile(`${root}dist/cli/report.html`, await readFile(`${root}dist/report.html`));
+  await chmod(`${root}dist/cli/main.js`, 0o755);
+  console.log("dist/cli/main.js");
+}
+
 await mkdir(`${root}dist`, { recursive: true });
 await Promise.all([
   page("demo", "ChatCadence demo",
@@ -42,3 +55,4 @@ await Promise.all([
     "Choose a chat you exported from WhatsApp. It is read inside this page, which is blocked from using the network, so nothing is uploaded or saved. <a href=\"demo.html\">See a demo first</a>.",
     { importer: await readFile(`${root}src/web/import.html`, "utf8") }),
 ]);
+await command();

@@ -20,6 +20,8 @@ export interface GroupChat {
   lastAt: number;
   /** Other records with the same name and exactly the same members. */
   twins: number[];
+  /** Everyone else's ids, where known. Only for looking up names: never show these. */
+  others?: string[];
 }
 
 /** Whether a name could be an email, an account id or a phone number: an @, or 5 digits or more. */
