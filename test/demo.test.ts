@@ -132,6 +132,8 @@ test("changed weights are always stated with the scores", () => {
   assert.doesNotMatch(describeCard(cardModel(recap, names, { ...card(false), weights })), /Custom/);
   assert.doesNotMatch(describeCard(cardModel(recap, names, card(true))), /Custom/);
   assert.deepEqual(standingsModel(recap, names, { ...card(true), weights }).columns.map((c) => c.weight), [22, 19, 50, 6, 3]);
+  assert.equal(standingsModel(recap, names, { ...card(true), weights }).heading, "Name");
+  assert.equal(standingsModel(recap, names, { ...card(true), weights, heading: " Player " }).heading, "Player");
   assert.match(describeStandings(standingsModel(recap, names, { ...card(true), weights })), /Score weights: Msgs 22%, Weeks 19%, Starts 50%/);
   const doubled = { messages: 70, activeWeeks: 60, starts: 40, reactionsGiven: 20, reactionsReceived: 10 };
   assert.doesNotMatch(describeCard(cardModel(recap, names, { ...card(true), weights: doubled })), /Custom/);

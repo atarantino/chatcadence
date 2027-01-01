@@ -105,6 +105,8 @@ export function cardModel(
 
 export interface StandingsModel {
   title: string;
+  /** Heading above the names, such as Name, Player or Roommate. */
+  heading: string;
   period: string;
   totals: string;
   /** Weights are percentages of the score. */
@@ -132,13 +134,14 @@ export function weightsNote(recap: Recap, weights: Weights): string {
 const MOST_ROWS = 40;
 
 export function standingsModel(
-  recap: Recap, labels: Map<string, string>, { title, origin, weights }: { title: string; origin: string; weights: Weights },
+  recap: Recap, labels: Map<string, string>, { title, heading = "", origin, weights }: { title: string; heading?: string; origin: string; weights: Weights },
 ): StandingsModel {
   const scores = scoreRecap(recap, weights), share = shares(recap, weights), { messages, reactions } = recap.totals;
   const parts = PARTS.filter((part) => share[part] !== null), weeks = recap.weeks.length;
   const people = new Map(recap.people.map((p) => [p.id, p])), more = scores.length - MOST_ROWS;
   return {
     title: title.trim() || "Group chat",
+    heading: heading.trim() || "Name",
     period: period(recap.options.from, recap.options.to),
     totals: [
       count(weeks, "week"), count(messages, "message"), ...(reactions === null ? [] : [count(reactions, "reaction")]),

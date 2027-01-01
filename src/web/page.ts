@@ -92,9 +92,9 @@ function render(): void {
   for (const part of PARTS) get(`share-${part}`).textContent = share[part] === null ? "not in this source" : `${Math.round(share[part])}% of the score`;
   get("no-weight").hidden = PARTS.some((part) => share[part]);
 
-  const words = { title: input("title").value, showScore, origin: page.origin, weights }, canvas = get<HTMLCanvasElement>("card");
+  const words = { title: input("title").value, heading: input("heading").value, showScore, origin: page.origin, weights }, canvas = get<HTMLCanvasElement>("card");
   const standings = get<HTMLSelectElement>("style").value === "standings";
-  get("logo-field").hidden = !standings;
+  get("logo-field").hidden = get("heading-field").hidden = !standings;
   if (standings) {
     const model = standingsModel(recap, names, words);
     drawStandings(canvas, model, logo, palette(colors));
@@ -324,6 +324,7 @@ export function start(config: Page, keep = false): void {
     imagePickers();
     get("controls").addEventListener("input", render);
     input("title").addEventListener("input", render);
+    input("heading").addEventListener("input", render);
     get("style").addEventListener("input", render);
     get("save").addEventListener("click", save);
   }
@@ -337,6 +338,7 @@ function choose(view: Page["view"], title: string): void {
   input("inferred").checked = view.includeInferred ?? false;
   get<HTMLSelectElement>("style").value = view.score ? "standings" : "highlights";
   input("title").value = title;
+  input("heading").value = "";
   weights = { ...(view.weights ?? WEIGHTS) };
   weightFields();
 }

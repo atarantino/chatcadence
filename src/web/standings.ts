@@ -39,8 +39,7 @@ export function drawStandings(canvas: HTMLCanvasElement, model: StandingsModel, 
   const nameWidth = at[0]! - 122 - 70;
   ctx.font = narrow(700)(40);
   say("#", 64, TOP + 97, c.muted, "center");
-  ctx.font = narrow(900)(46);
-  say("NAME", 122, TOP + 98, c.base);
+  say(fit(ctx, model.heading.toUpperCase(), narrow(900), 46, nameWidth, 30), 122, TOP + 98, c.base);
   model.columns.forEach(({ label, weight }, i) => {
     say(fit(ctx, label.toUpperCase(), narrow(800), 40, 142, 28), at[i]!, TOP + 91, c.base, "center");
     ctx.font = narrow(600)(36);
@@ -82,7 +81,7 @@ export function drawStandings(canvas: HTMLCanvasElement, model: StandingsModel, 
   say("CHATCADENCE", W - PAD, height - 40, c.soft, "right");
 }
 
-/** Slanted stripes behind the chosen logo. */
+/** Slanted stripes and faint lines behind the chosen logo. */
 function decorate(ctx: CanvasRenderingContext2D, logo: string, c: Palette): void {
   const slant = (color: string, x: number, wide: number) => {
     ctx.fillStyle = color;
@@ -98,6 +97,9 @@ function decorate(ctx: CanvasRenderingContext2D, logo: string, c: Palette): void
   ctx.rect(0, 0, W, TOP);
   ctx.clip();
   slant(c.panel, 942, 600);
+  ctx.globalAlpha = 0.16;
+  for (let x = 1090; x < W; x += 62) slant(c.soft, x, 2);
+  ctx.globalAlpha = 1;
   slant(c.second, 952, 70);
   slant(c.second, 1042, 18);
   if (logo === "football") drawFootball(ctx, c);
