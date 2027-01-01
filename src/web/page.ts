@@ -49,7 +49,7 @@ let page: Page;
 const typed = new Map<string, string>();
 let sort = { key: "messages", down: true };
 let weights: Weights = { ...WEIGHTS };
-let logo = "chat";
+let logo = "rat";
 let colors = SCHEMES.get("mint")!;
 let saveName = "chatrat.png";
 
