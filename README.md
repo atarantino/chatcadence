@@ -36,7 +36,7 @@ This reads iMessage, or WhatsApp for Mac with its reactions. It needs a few step
    npx github:atarantino/chatcadence
    ```
 
-The first time, npm asks to install it: type `y`. If macOS offers to install the command line developer tools, accept, then run it again.
+The first time, npm asks to install it: type `y`. If macOS offers to install the command line developer tools, accept, then run it again. If npm stops with `EALLOWGIT`, which npm 12 does by default, use `npx --allow-git=all github:atarantino/chatcadence`.
 
 It asks which app, group and dates you want, then opens the report in your browser. Your chats are opened read-only. The report is saved in Downloads, and it is private: make the image on the page and share that.
 
