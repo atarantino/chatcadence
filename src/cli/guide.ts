@@ -56,12 +56,12 @@ export async function guide(options: Guide): Promise<number> {
     }
   };
 
-  out("Chat Rat: tells on everyone. Never repeats what they said.");
+  out("Chat Rat: tells on everyone. Even you.");
   if (platform !== "darwin") {
     err(`Reading chats from an app needs a Mac. To use a WhatsApp export on any computer or phone, open ${WEB_PAGE}`);
     return 1;
   }
-  out("Everything is read-only and stays on this Mac. Press Control-C to stop.");
+  out("Your messages never leave this Mac, and nothing in them is changed. Press Control-C to stop.");
 
   const whatsapp = await pick("Which app is the group chat in?", ["Messages (iMessage)", "WhatsApp for Mac"]) === 1;
   let groups: GroupChat[];

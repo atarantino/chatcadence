@@ -1,12 +1,12 @@
 # <img src="docs/images/rat.svg" alt="" width="64" align="center"> Chat Rat
 
-**Tells on everyone. Never repeats what they said.**
+**Tells on everyone. Even you.**
+
+Your messages never leave your computer, and message text never appears in a report.
 
 Chat Rat counts the activity in a group chat: who posts, who starts conversations, who shows up every week and who hands out the reactions. It makes a report you can explore and an image you can share. It works with **iMessage** and **WhatsApp** on a Mac, and with **WhatsApp exports** on any computer or phone.
 
 **[Try it with a WhatsApp chat](https://atarantino.github.io/chatrat/)** or **[see the demo](https://atarantino.github.io/chatrat/demo.html)**. There is nothing to install. For iMessage, or WhatsApp with reactions, [use a Mac](#on-a-mac).
-
-It runs on your computer. Your messages never leave it, and message text never appears in a report.
 
 | Standings | Highlights |
 |---|---|
