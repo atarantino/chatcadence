@@ -10,6 +10,8 @@ dist/
 _chat.txt
 WhatsApp Chat*
 /*.html
+chatrat*.html
 chatcadence*.html
+chatrat*.png
 chatcadence*.png
 /private/

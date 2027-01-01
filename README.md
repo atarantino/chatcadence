@@ -1,10 +1,10 @@
-# ChatCadence
+# <img src="docs/images/rat.svg" alt="" width="64" align="center"> Chat Rat
 
-See who keeps the group chat alive.
+**Tells on everyone. Never repeats what they said.**
 
-ChatCadence counts the activity in a group chat: who posts, who starts conversations, who shows up every week and who hands out the reactions. It makes a report you can explore and an image you can share. It works with **iMessage** and **WhatsApp** on a Mac, and with **WhatsApp exports** on any computer or phone.
+Chat Rat counts the activity in a group chat: who posts, who starts conversations, who shows up every week and who hands out the reactions. It makes a report you can explore and an image you can share. It works with **iMessage** and **WhatsApp** on a Mac, and with **WhatsApp exports** on any computer or phone.
 
-**[Try it with a WhatsApp chat](https://atarantino.github.io/chatcadence/)** or **[see the demo](https://atarantino.github.io/chatcadence/demo.html)**. There is nothing to install. For iMessage, or WhatsApp with reactions, [use a Mac](#on-a-mac).
+**[Try it with a WhatsApp chat](https://atarantino.github.io/chatrat/)** or **[see the demo](https://atarantino.github.io/chatrat/demo.html)**. There is nothing to install. For iMessage, or WhatsApp with reactions, [use a Mac](#on-a-mac).
 
 It runs on your computer. Your messages never leave it, and message text never appears in a report.
 
@@ -18,7 +18,7 @@ It runs on your computer. Your messages never leave it, and message text never a
 
 1. On your phone, open the group and tap its name. Choose **Export chat**, then **Without media**. On Android it is in the menu, under **More**.
 2. Send the file to your computer, or save it on your phone.
-3. Open the [WhatsApp page](https://atarantino.github.io/chatcadence/) and choose the file.
+3. Open the [WhatsApp page](https://atarantino.github.io/chatrat/) and choose the file.
 
 The page reads the file in your browser and is blocked from using the network, so the chat is not uploaded. GitHub hosts the page and can see that you visited it. To use your own copy instead, [build it](#development) and open `dist/whatsapp.html`.
 
@@ -33,10 +33,12 @@ This reads iMessage, or WhatsApp for Mac with its reactions. It needs a few step
 3. Quit and reopen Terminal, paste this, and press Return:
 
    ```sh
-   npx github:atarantino/chatcadence
+   npx github:atarantino/chatrat
    ```
 
-The first time, npm asks to install it: type `y`. If macOS offers to install the command line developer tools, accept, then run it again. If npm stops with `EALLOWGIT`, which npm 12 does by default, use `npx --allow-git=all github:atarantino/chatcadence`.
+**Your messages never leave your computer.** Chat Rat is named after the animal, not the malware: once npm has downloaded it, it makes no network connections. The [code](src) is here to check.
+
+The first time, npm asks to install it: type `y`. If macOS offers to install the command line developer tools, accept, then run it again. If npm stops with `EALLOWGIT`, which npm 12 does by default, use `npx --allow-git=all github:atarantino/chatrat`.
 
 It asks which app, group and dates you want, then opens the report in your browser. Your chats are opened read-only. The report is saved in Downloads, and it is private: make the image on the page and share that.
 
@@ -57,8 +59,8 @@ WhatsApp's files are never changed. They are read from a private copy, which is 
 Each choice is also an option, so you can repeat a report. It prints the command to use next time.
 
 ```sh
-npx github:atarantino/chatcadence chats
-npx github:atarantino/chatcadence report --chat 12 --from 2026-09-08 --to 2026-11-30 --contacts --score --html report.html
+npx github:atarantino/chatrat chats
+npx github:atarantino/chatrat report --chat 12 --from 2026-09-08 --to 2026-11-30 --contacts --score --html report.html
 ```
 
 The first command lists your group chats and their numbers. The second makes a report for chat 12.
@@ -136,8 +138,8 @@ You can change the weights, and changed weights always show beside the scores. I
 ## Development
 
 ```sh
-git clone https://github.com/atarantino/chatcadence.git
-cd chatcadence
+git clone https://github.com/atarantino/chatrat.git
+cd chatrat
 npm install              # also builds dist/
 node src/cli/main.ts     # runs the command from the source
 npm run check            # types, build and tests
@@ -149,4 +151,4 @@ There are no runtime dependencies. Tests and examples use made-up chats only. Pl
 
 [MIT](LICENSE). Logo icons are from Font Awesome Free: see [CREDITS.md](CREDITS.md).
 
-ChatCadence is an independent project. It is not affiliated with or endorsed by Apple, WhatsApp or Meta.
+Chat Rat is an independent project. It is not affiliated with or endorsed by Apple, WhatsApp or Meta.

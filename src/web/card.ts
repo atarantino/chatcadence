@@ -98,7 +98,7 @@ export function drawCard(canvas: HTMLCanvasElement, card: CardModel, c: Palette)
   ctx.font = font(500, 26);
   notes.forEach((line, i) => say(line, PAD, y + 24 + i * 36, c.soft));
   ctx.font = font(700, 28);
-  say("ChatCadence", PAD, height - 44, WHITE);
+  say("Chat Rat", PAD, height - 44, WHITE);
 }
 
 /** The same content in words, for people who cannot see the image. */

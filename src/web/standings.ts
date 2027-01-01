@@ -14,7 +14,7 @@ const plain = (size: number) => `500 ${size}px ${PLAIN}`;
 export function drawStandings(canvas: HTMLCanvasElement, model: StandingsModel, logo: string, c: Palette): void {
   const ctx = context(canvas);
   ctx.font = plain(34);
-  const credit = ["chat", "football"].includes(logo) ? [] : ["Icon by Font Awesome, CC BY 4.0, recolored."];
+  const credit = ["chat", "rat", "football"].includes(logo) ? [] : ["Icon by Font Awesome, CC BY 4.0, recolored."];
   const notes = [...model.notes, ...credit].flatMap((note) => wrap(ctx, note, W - 2 * PAD));
   const body = TOP + HEAD + model.rows.length * ROW, height = body + 62 + notes.length * 48 + 78;
   canvas.width = W;
@@ -78,7 +78,7 @@ export function drawStandings(canvas: HTMLCanvasElement, model: StandingsModel, 
   notes.forEach((line, i) => say(line, PAD, body + 64 + i * 48, WHITE));
   ctx.font = narrow(700)(36);
   say(model.period.toUpperCase(), PAD, height - 40, c.main);
-  say("CHATCADENCE", W - PAD, height - 40, c.soft, "right");
+  say("CHAT RAT", W - PAD, height - 40, c.soft, "right");
 }
 
 /** Slanted stripes and faint lines behind the chosen logo. */

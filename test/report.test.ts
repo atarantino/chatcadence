@@ -10,7 +10,7 @@ import { analyze } from "../src/engine/index.ts";
 import { contactNames } from "../src/readers/contacts.ts";
 import { fillPage, pack, unpack } from "../src/web/package.ts";
 
-const folder = mkdtempSync(join(tmpdir(), "chatcadence-test-"));
+const folder = mkdtempSync(join(tmpdir(), "chatrat-test-"));
 after(() => rmSync(folder, { recursive: true }));
 const view = { ...DEMO_PERIOD, firstDay: "2026-08-24", lastDay: "2026-11-29", timeZone: "UTC", weekStart: 1 };
 

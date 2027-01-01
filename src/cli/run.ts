@@ -10,12 +10,12 @@ import { WHATSAPP_FOLDER, WhatsAppDatabase } from "../readers/whatsapp-mac.ts";
 import { caveats, count, longDay, number, period, weightsNote } from "../web/copy.ts";
 import { fillPage, pack } from "../web/package.ts";
 
-const HELP = `ChatCadence: see who keeps the group chat alive.
+const HELP = `Chat Rat: see who keeps the group chat alive.
 
-  chatcadence                        Answer a few questions and open a report
-  chatcadence doctor                 Check that your chats can be read
-  chatcadence chats                  List your group chats
-  chatcadence report --chat <id>     Count one group chat
+  chatrat                            Answer a few questions and open a report
+  chatrat doctor                     Check that your chats can be read
+  chatrat chats                      List your group chats
+  chatrat report --chat <id>         Count one group chat
 
 The last three read iMessage. Add --whatsapp to any of them to read WhatsApp for Mac instead.
 

@@ -8,7 +8,7 @@ import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { guide, Stopped, type Guide } from "../src/cli/guide.ts";
 
-const folder = mkdtempSync(join(tmpdir(), "chatcadence-test-"));
+const folder = mkdtempSync(join(tmpdir(), "chatrat-test-"));
 after(() => rmSync(folder, { recursive: true }));
 const NOW = Date.parse("2026-03-10T12:00:00Z");
 
@@ -65,7 +65,7 @@ test("questions lead to a private, opened report with both records of a group", 
   assert.match(text, /1\. +Club\[31m +3 +3 +2026-03-06\n *2\. +Casey and 1 more +3 +1 +2026-03-04/);
   assert.match(text, /3 messages, 0 reactions/);
   assert.match(text, /report --chat 2,1 --from 2026-03-01 --to 2026-03-09 --contacts --score --html report\.html/);
-  const file = join(saved, "chatcadence-2026-03-01-to-2026-03-09.html");
+  const file = join(saved, "chatrat-2026-03-01-to-2026-03-09.html");
   assert.deepEqual(opened, [file]);
   assert.equal(statSync(file).mode & 0o777, 0o600);
   const page = readFileSync(file, "utf8");

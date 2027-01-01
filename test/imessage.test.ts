@@ -10,7 +10,7 @@ import { MessagesDatabase } from "../src/readers/imessage.ts";
 import { ReaderError } from "../src/readers/reader.ts";
 import { whollyUnsent } from "../src/readers/unsent.ts";
 
-const folder = mkdtempSync(join(tmpdir(), "chatcadence-test-"));
+const folder = mkdtempSync(join(tmpdir(), "chatrat-test-"));
 after(() => rmSync(folder, { recursive: true }));
 
 /** Real binary property lists: everything unsent, one part unsent, and only edited. */

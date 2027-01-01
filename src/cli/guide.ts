@@ -7,9 +7,9 @@ import { ME, ReaderError, identifying, type GroupChat } from "../readers/reader.
 import { number, period } from "../web/copy.ts";
 import { clean, explain, guarded, lookUp, openMessages, openWhatsApp, run, table, type Output } from "./run.ts";
 
-/** How people start ChatCadence without downloading it first. */
-export const COMMAND = "npx github:atarantino/chatcadence";
-const WEB_PAGE = "https://atarantino.github.io/chatcadence/";
+/** How people start Chat Rat without downloading it first. */
+export const COMMAND = "npx github:atarantino/chatrat";
+const WEB_PAGE = "https://atarantino.github.io/chatrat/";
 const SETTINGS = "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles";
 const SHOWN = 15;
 
@@ -56,7 +56,7 @@ export async function guide(options: Guide): Promise<number> {
     }
   };
 
-  out("ChatCadence: see who keeps the group chat alive.");
+  out("Chat Rat: tells on everyone. Never repeats what they said.");
   if (platform !== "darwin") {
     err(`Reading chats from an app needs a Mac. To use a WhatsApp export on any computer or phone, open ${WEB_PAGE}`);
     return 1;
@@ -129,7 +129,7 @@ export async function guide(options: Guide): Promise<number> {
 
   const args = ["report", ...(whatsapp ? ["--whatsapp"] : []), "--chat", together.join(","), "--from", from, "--to", to,
     ...(contacts ? ["--contacts"] : []), ...(score ? ["--score"] : [])];
-  const file = freeName(options.folder ?? downloads(), `chatcadence-${from}-to-${to}`);
+  const file = freeName(options.folder ?? downloads(), `chatrat-${from}-to-${to}`);
   const places = [
     ...(options.messages && !whatsapp ? ["--db", options.messages] : []), ...(options.whatsapp && whatsapp ? ["--db", options.whatsapp] : []),
     ...(options.contacts && contacts ? ["--contacts-folder", options.contacts] : []), ...(options.timeZone ? ["--timezone", timeZone] : []),

@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { chmod, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
+import { ICONS } from "../src/web/icons.ts";
 
 /** Builds the command, and self-contained pages whose own policy blocks every network request. */
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -24,7 +25,7 @@ async function page(name: string, title: string, intro: string, { dataBlock = ""
     "base-uri 'none'", "form-action 'none'",
   ].join("; ");
   const parts: Record<string, string> = {
-    "%CSP%": policy, "%STYLE%": style, "%SCRIPT%": script, "%TITLE%": title, "%INTRO%": intro, "%DATABLOCK%": dataBlock, "%IMPORT%": importer,
+    "%CSP%": policy, "%STYLE%": style, "%SCRIPT%": script, "%TITLE%": title, "%INTRO%": intro, "%DATABLOCK%": dataBlock, "%IMPORT%": importer, "%RAT%": ICONS.get("rat")!.path,
   };
   const html = template.replace(/%[A-Z]+%/g, (key) => parts[key] ?? key);
   await writeFile(`${root}dist/${name}.html`, html);
@@ -45,13 +46,13 @@ async function command(): Promise<void> {
 
 await mkdir(`${root}dist`, { recursive: true });
 await Promise.all([
-  page("demo", "ChatCadence demo",
+  page("demo", "Chat Rat demo",
     "This demo uses a made-up fantasy football league. The page runs entirely in your browser and is blocked from using the network. <a href=\"whatsapp.html\">Use your own WhatsApp chat</a>."),
-  // `chatcadence report --html` fills in %DATA%.
-  page("report", "ChatCadence report",
+  // `chatrat report --html` fills in %DATA%.
+  page("report", "Chat Rat report",
     "This page is private to you: it is a file on your computer and is blocked from using the network. It holds message times and any names you added, but no message text.",
     { dataBlock: '<script type="application/json" id="data">%DATA%</script>\n' }),
-  page("whatsapp", "ChatCadence for WhatsApp",
+  page("whatsapp", "Chat Rat for WhatsApp",
     "Choose a chat you exported from WhatsApp. It is read inside this page, which is blocked from using the network, so nothing is uploaded or saved. <a href=\"demo.html\">See a demo first</a>.",
     { importer: await readFile(`${root}src/web/import.html`, "utf8") }),
 ]);

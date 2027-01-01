@@ -1,16 +1,16 @@
 {
-  "name": "chatcadence",
+  "name": "chatrat",
   "version": "0.1.0",
   "description": "See who keeps the group chat alive. Runs on your computer, and your messages never leave it.",
   "license": "MIT",
   "type": "module",
-  "homepage": "https://github.com/atarantino/chatcadence#readme",
+  "homepage": "https://github.com/atarantino/chatrat#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/atarantino/chatcadence.git"
+    "url": "git+https://github.com/atarantino/chatrat.git"
   },
   "bin": {
-    "chatcadence": "dist/cli/main.js"
+    "chatrat": "dist/cli/main.js"
   },
   "files": [
     "dist/cli",

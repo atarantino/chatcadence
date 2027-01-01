@@ -51,7 +51,7 @@ let sort = { key: "messages", down: true };
 let weights: Weights = { ...WEIGHTS };
 let logo = "chat";
 let colors = SCHEMES.get("mint")!;
-let saveName = "chatcadence.png";
+let saveName = "chatrat.png";
 
 function render(): void {
   const dataset = page.samples[Number(get<HTMLSelectElement>("sample").value)]!.dataset;
@@ -104,7 +104,7 @@ function render(): void {
     drawCard(canvas, card, palette(colors));
     canvas.setAttribute("aria-label", describeCard(card));
   }
-  saveName = `chatcadence${standings ? "-standings" : ""}-${from}-to-${to}.png`;
+  saveName = `chatrat${standings ? "-standings" : ""}-${from}-to-${to}.png`;
 }
 
 function renderPeople(recap: Recap, names: Map<string, string>): void {

@@ -286,7 +286,7 @@ function openCopy(path: string): DatabaseSync {
 
 /** SQLite result codes. */
 const DISK_ERROR = 10, DISK_FULL = 13;
-const COPIES = "chatcadence-copy-", STOPS = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
+const COPIES = "chatrat-copy-", STOPS = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
 const wait = () => {};
 
 /** Deletes copies whose program is no longer running. */

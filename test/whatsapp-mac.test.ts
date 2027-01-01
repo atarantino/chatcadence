@@ -245,11 +245,11 @@ test("your account is found when it is stored as bare digits, and notices are us
 
 test("a copy left by a stopped program is deleted; one still in use is not", () => {
   const gone = spawnSync(process.execPath, ["-e", ""]).pid;
-  mkdirSync(join(copies, `chatcadence-copy-${gone}-a`));
-  mkdirSync(join(copies, `chatcadence-copy-${process.pid}-b`));
-  mkdirSync(join(copies, "chatcadence-copy-notes"));
+  mkdirSync(join(copies, `chatrat-copy-${gone}-a`));
+  mkdirSync(join(copies, `chatrat-copy-${process.pid}-b`));
+  mkdirSync(join(copies, "chatrat-copy-notes"));
   new Fake().read();
-  assert.deepEqual(readdirSync(copies).sort(), [`chatcadence-copy-${process.pid}-b`, "chatcadence-copy-notes"].sort());
+  assert.deepEqual(readdirSync(copies).sort(), [`chatrat-copy-${process.pid}-b`, "chatrat-copy-notes"].sort());
   for (const name of readdirSync(copies)) rmSync(join(copies, name), { recursive: true });
 });
 
